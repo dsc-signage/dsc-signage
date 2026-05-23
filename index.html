@@ -1,0 +1,1910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DSC — Signage Master</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0e0e0e;--surface:#1a1a1a;--surface2:#232323;--surface3:#2a2a2a;
+  --border:#2e2e2e;--ink:#f0ede8;--muted:#666;--muted2:#888;
+  --orange:#f56a00;--orange2:#ff8c2a;--white:#ffffff;
+  --green:#2ecc71;--red:#e74c3c;--blue:#3498db;--gold:#f1c40f;
+  --fs:'Outfit',sans-serif;--fm:'JetBrains Mono',monospace;--fd:'Bebas Neue',sans-serif;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--fs);min-height:100vh;overflow-x:hidden;}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity .5s;}
+#splash.hide{opacity:0;pointer-events:none;}
+.splash-logo{width:80px;height:80px;border-radius:16px;margin-bottom:20px;animation:pulse 2s infinite;}
+.splash-name{font-family:var(--fd);font-size:32px;letter-spacing:3px;color:var(--orange);margin-bottom:4px;}
+.splash-sub{font-size:12px;color:var(--muted);font-family:var(--fm);letter-spacing:2px;text-transform:uppercase;}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+
+/* LOGIN */
+#loginScreen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg);}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 32px;max-width:380px;width:100%;text-align:center;}
+.login-logo{width:72px;height:72px;border-radius:14px;margin:0 auto 16px;}
+.login-company{font-family:var(--fd);font-size:26px;letter-spacing:2px;color:var(--orange);margin-bottom:4px;}
+.login-tagline{font-size:12px;color:var(--muted);font-family:var(--fm);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:32px;}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink);transition:all .2s;font-family:var(--fs);}
+.btn-google:hover{border-color:var(--orange);background:var(--surface3);}
+
+/* APP */
+#app{display:none;}
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50;}
+.hdr-left{display:flex;align-items:center;gap:10px;}
+.hdr-logo{width:36px;height:36px;border-radius:8px;}
+.hdr-title{font-family:var(--fd);font-size:20px;letter-spacing:1.5px;color:var(--orange);}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+.user-avatar{width:32px;height:32px;border-radius:50%;border:2px solid var(--orange);object-fit:cover;}
+.role-badge{font-size:10px;font-family:var(--fm);padding:3px 8px;border-radius:20px;letter-spacing:.5px;}
+.role-owner{background:rgba(245,106,0,.15);color:var(--orange);border:1px solid rgba(245,106,0,.3);}
+.role-supervisor{background:rgba(52,152,219,.15);color:var(--blue);border:1px solid rgba(52,152,219,.3);}
+.btn-logout{background:none;border:1px solid var(--border);color:var(--muted);padding:5px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--fm);}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px;cursor:pointer;border:none;background:none;color:var(--muted);font-size:10px;font-family:var(--fs);transition:color .2s;gap:3px;}
+.nav-btn.active{color:var(--orange);}
+.nav-icon{font-size:22px;line-height:1;}
+
+/* CONTENT */
+.content{padding:16px;padding-bottom:90px;max-width:640px;margin:0 auto;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;}
+.card-title{font-size:13px;font-weight:600;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+/* FORM ELEMENTS */
+.field-label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.8px;}
+.field-input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:11px 13px;font-size:14px;font-family:var(--fs);color:var(--ink);margin-bottom:14px;transition:border-color .2s;}
+.field-input:focus{outline:none;border-color:var(--orange);}
+.field-input::placeholder{color:var(--muted);}
+.field-readonly{background:var(--surface3);border:1.5px solid var(--border);border-radius:8px;padding:11px 13px;font-size:14px;font-family:var(--fm);color:var(--orange);margin-bottom:14px;}
+
+/* PHOTO UPLOAD */
+.photo-zone{border:2px dashed var(--border);border-radius:10px;padding:28px 16px;text-align:center;cursor:pointer;position:relative;transition:all .2s;margin-bottom:14px;}
+.photo-zone:hover,.photo-zone.over{border-color:var(--orange);background:rgba(245,106,0,.05);}
+.photo-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.photo-zone-icon{font-size:32px;margin-bottom:8px;}
+.photo-zone-text{font-size:14px;font-weight:500;margin-bottom:4px;}
+.photo-zone-sub{font-size:11px;color:var(--muted);font-family:var(--fm);}
+.photo-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.photo-thumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--border);}
+
+/* BUTTONS */
+.btn{width:100%;padding:13px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .2s;font-family:var(--fs);letter-spacing:.3px;}
+.btn-primary{background:var(--orange);color:#fff;}
+.btn-primary:hover{background:var(--orange2);}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;}
+.btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--orange);}
+.btn-danger{background:rgba(231,76,60,.1);color:var(--red);border:1px solid rgba(231,76,60,.3);}
+.btn-sm{width:auto;padding:8px 14px;font-size:12px;}
+
+/* ALERTS */
+.alert{padding:12px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.alert-success{background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.3);color:var(--green);}
+.alert-error{background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);color:var(--red);}
+.alert-info{background:rgba(52,152,219,.1);border:1px solid rgba(52,152,219,.3);color:var(--blue);}
+.alert-warn{background:rgba(241,196,15,.1);border:1px solid rgba(241,196,15,.3);color:var(--gold);}
+
+/* AI STATUS CARD */
+.ai-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden;}
+.ai-progress{position:absolute;bottom:0;left:0;height:2px;background:var(--orange);transition:width .3s;border-radius:0 0 14px 14px;}
+.ai-steps{display:flex;flex-direction:column;gap:8px;}
+.ai-step{display:flex;align-items:center;gap:10px;font-size:13px;}
+.ai-step-icon{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.step-wait{background:var(--surface3);color:var(--muted);}
+.step-active{background:rgba(245,106,0,.2);color:var(--orange);animation:stepPulse 1s infinite;}
+.step-done{background:rgba(46,204,113,.2);color:var(--green);}
+.step-err{background:rgba(231,76,60,.2);color:var(--red);}
+@keyframes stepPulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.metric-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-weight:600;}
+.metric-val{font-size:21px;font-weight:700;font-family:var(--fm);}
+.metric-val.orange{color:var(--orange);}
+.metric-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* ZONE BLOCKS */
+.zone-block{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+.zone-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.zone-hdr-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.zone-hdr-amt{font-size:13px;font-family:var(--fm);color:var(--orange);font-weight:500;}
+.zone-table{width:100%;border-collapse:collapse;font-size:12px;}
+.zone-table th{padding:8px 12px;text-align:left;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);font-weight:600;}
+.zone-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+.zone-table tr:last-child td{border-bottom:none;}
+.zone-table .tot-row td{background:var(--surface2);font-weight:600;font-family:var(--fm);font-size:11px;}
+.td-right{text-align:right;}
+.td-mono{font-family:var(--fm);}
+.td-orange{font-family:var(--fm);color:var(--orange);font-weight:500;}
+
+/* TENDER ITEMS */
+.tender-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;}
+.tender-card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.tender-card-name{font-size:14px;font-weight:600;}
+.tender-card-zone{font-size:11px;color:var(--orange);font-family:var(--fm);margin-top:2px;}
+.tender-items-list{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;}
+.t-item-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;border-bottom:1px solid var(--border);}
+.t-item-row:last-child{border-bottom:none;}
+.t-item-rate{font-family:var(--fm);color:var(--orange);}
+
+/* ENTRY LIST */
+.entry-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;}
+.entry-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.entry-zone{font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.8px;}
+.entry-amt{font-size:14px;font-weight:600;font-family:var(--fm);color:var(--green);}
+.entry-item{font-size:13px;font-weight:500;margin-bottom:4px;}
+.entry-loc{font-size:11px;color:var(--muted2);margin-bottom:4px;}
+.entry-meta{font-size:10px;color:var(--muted);font-family:var(--fm);}
+.entry-actions{display:flex;gap:6px;margin-top:10px;}
+.btn-edit{background:rgba(52,152,219,.1);color:var(--blue);border:1px solid rgba(52,152,219,.3);padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--fm);}
+.btn-del{background:rgba(231,76,60,.1);color:var(--red);border:1px solid rgba(231,76,60,.3);padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--fm);}
+
+/* EDIT MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:flex-end;justify-content:center;padding:16px;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 16px 16px;padding:20px;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px;}
+
+/* PDF UPLOAD */
+.pdf-zone{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;position:relative;margin-bottom:14px;transition:all .2s;}
+.pdf-zone:hover{border-color:var(--orange);background:rgba(245,106,0,.03);}
+.pdf-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+
+/* FILTER ROW */
+.filter-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.filter-row .field-input{flex:1;min-width:100px;margin-bottom:0;}
+.filter-row .btn-sm{margin-bottom:0;}
+
+/* TABS */
+.tab-row{display:flex;gap:0;margin-bottom:16px;border-bottom:1px solid var(--border);}
+.tab-item{padding:10px 16px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;letter-spacing:.3px;}
+.tab-item.active{color:var(--orange);border-bottom-color:var(--orange);}
+
+.empty{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty-icon{font-size:36px;margin-bottom:12px;}
+.empty p{font-size:13px;font-family:var(--fm);}
+
+.sep{height:1px;background:var(--border);margin:14px 0;}
+.loading{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;padding:20px;justify-content:center;}
+.spin{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.item-builder-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
+.item-builder-row:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <img class="splash-logo" src="data:image/jpeg;base64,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" alt="DSC">
+  <div class="splash-name">DELTA SIGNS</div>
+  <div class="splash-sub">Corporation · Signage Master</div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <img class="login-logo" src="data:image/jpeg;base64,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" alt="DSC">
+    <div class="login-company">DELTA SIGNS</div>
+    <div class="login-tagline">Corporation · Road Furniture Billing</div>
+    <button class="btn-google" onclick="doGoogleLogin()">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Sign in with Google
+    </button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-left">
+      <img class="hdr-logo" src="data:image/jpeg;base64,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" alt="DSC">
+      <div class="hdr-title">DSC</div>
+    </div>
+    <div class="hdr-right">
+      <span class="role-badge" id="roleBadge"></span>
+      <img class="user-avatar" id="userAvatar" src="" alt="" style="display:none">
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- SUPERVISOR: UPLOAD PANEL -->
+  <div id="panelUpload" class="content" style="display:none">
+    <div id="uploadAlert"></div>
+    <div class="card">
+      <div class="card-title">📸 Upload Installation Photos</div>
+      <div class="photo-zone" id="photoZone">
+        <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(this.files)">
+        <div class="photo-zone-icon">📷</div>
+        <div class="photo-zone-text">Tap to upload photos</div>
+        <div class="photo-zone-sub">AI will read GPS + identify item automatically</div>
+        <div class="photo-grid" id="photoGrid"></div>
+      </div>
+      <button class="btn btn-primary" id="processBtn" style="display:none" onclick="processPhotos()">⚡ Process with AI</button>
+    </div>
+    <div id="aiResults"></div>
+  </div>
+
+  <!-- OWNER: BILLING PANEL -->
+  <div id="panelBilling" class="content" style="display:none">
+    <div class="filter-row">
+      <input type="date" id="bFrom" class="field-input" onchange="renderBilling()" style="flex:1;margin-bottom:0">
+      <input type="date" id="bTo" class="field-input" onchange="renderBilling()" style="flex:1;margin-bottom:0">
+    </div>
+    <div class="filter-row">
+      <select id="bZone" class="field-input" onchange="renderBilling()" style="flex:1;margin-bottom:0">
+        <option value="">All Zones</option>
+        <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+        <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+        <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+        <option>Limbayat Zone</option><option>Katargam Zone</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="clearBFilters()">Clear</button>
+      <button class="btn btn-primary btn-sm" onclick="downloadExcel()">↓ Excel</button>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div id="billingZones"></div>
+  </div>
+
+  <!-- OWNER: TENDERS PANEL -->
+  <div id="panelTenders" class="content" style="display:none">
+    <div class="tab-row">
+      <div class="tab-item active" onclick="tenderTab('list',this)">Active Tenders</div>
+      <div class="tab-item" onclick="tenderTab('add',this)">+ Add Tender</div>
+    </div>
+    <div id="tenderListPanel"></div>
+    <div id="tenderAddPanel" style="display:none">
+      <div class="card">
+        <div class="card-title">📄 New Tender / Schedule B</div>
+        <label class="field-label">Quick Load Your Tenders</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Athwa Zone 2026')">Load Athwa (14)</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Udhna-A Zone 2026')">Load Udhna-A (27)</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Udhna-B Zone 2026')">Load Udhna-B (27)</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Central Zone 2026')">Load Central (17)</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Varachha-A Zone 2026')">Load Varachha-A (27)</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Varachha-B Zone 2026')">Load Varachha-B (27)</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Katargam Zone 2026')">Load Katargam (27)</button>
+          <button class="btn btn-secondary btn-sm" onclick="loadPreset('Signage - Sarthana Zone-B 2026')">Load Sarthana (27)</button>
+        </div>
+        <div style="height:1px;background:var(--border);margin-bottom:14px"></div>
+        <label class="field-label">Tender Name</label>
+        <input type="text" id="tName" class="field-input" placeholder="e.g. Signage - Athwa Zone 2026">
+        <label class="field-label">Zone</label>
+        <select id="tZone" class="field-input">
+          <option value="">Select Zone...</option>
+          <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+          <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+          <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+          <option>Limbayat Zone</option><option>Katargam Zone</option>
+        </select>
+        <div id="pdfStatus"></div>
+        <div id="extractedItems"></div>
+        <label class="field-label">Add Extra Items (Optional)</label>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <select id="newItemName" class="field-input" style="flex:2;margin-bottom:0;min-width:160px">
+            <option value="">Select Item...</option>
+            <optgroup label="── Road Markers ──">
+              <option>Cat Eye (Molded Shank Raised Pavement Marker)</option>
+              <option>Solar Road Stud (Solar Raised Pavement Marker)</option>
+              <option>Flexible Median Marker (FMM)</option>
+            </optgroup>
+            <optgroup label="── Bollards ──">
+              <option>Jumbo Swiss Type Traffic Bollard</option>
+              <option>MS Pipe Bollard (Powder Coated Red 100mm OD)</option>
+              <option>BRTS Signage Pole (Safety Bollard 8 inch)</option>
+              <option>Post Delineator (ABS Body)</option>
+            </optgroup>
+            <optgroup label="── Sign Boards ──">
+              <option>Regulatory Sign — Circular (60cm Dia)</option>
+              <option>Cautionary Sign — Triangle (90x90x90cm)</option>
+              <option>Informatory Sign — Rectangle (80x60cm)</option>
+              <option>STOP Sign — Octagonal (90cm)</option>
+              <option>Parking Sign (60x60cm + 60x20cm plate)</option>
+              <option>Give Way Sign — Inverted Triangle (90x90x90cm)</option>
+              <option>Direction Junction Sign (244x122cm)</option>
+              <option>Distance Informatory Sign (180x120cm)</option>
+              <option>Hazard Marker Sign (90x30cm)</option>
+              <option>Information Board — Retro Reflective Type-11 with ACP</option>
+              <option>Information Board — Type-11 on Existing Support</option>
+              <option>Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)</option>
+            </optgroup>
+            <optgroup label="── Sheeting / Vinyl ──">
+              <option>Retro Reflective Sheeting (per Sqmt)</option>
+              <option>Vinyl Sticker Eco Solvent (per Sqmt)</option>
+              <option>ACP Cladding 4mm (per Sqmt)</option>
+            </optgroup>
+            <optgroup label="── Civil / Structural ──">
+              <option>Cement Concrete Foundation 1:1.5:3 (per CM)</option>
+              <option>Structural Steel Sections IS:226 (per KG)</option>
+            </optgroup>
+            <optgroup label="── Traffic Equipment ──">
+              <option>Delineator</option>
+              <option>Traffic Cone</option>
+              <option>Blinker</option>
+            </optgroup>
+          </select>
+          <input type="number" id="newItemRate" class="field-input" placeholder="Rate ₹" style="flex:1;margin-bottom:0;min-width:90px">
+          <button class="btn btn-secondary btn-sm" onclick="addItemRow()" style="white-space:nowrap;margin-bottom:0">+ Add</button>
+        </div>
+        <button class="btn btn-primary" onclick="saveTender()">Save Tender</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENTRIES PANEL -->
+  <div id="panelEntries" class="content" style="display:none">
+    <div class="filter-row">
+      <select id="eZoneF" class="field-input" onchange="renderEntries()" style="flex:1;margin-bottom:0">
+        <option value="">All Zones</option>
+        <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+        <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+        <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+        <option>Limbayat Zone</option><option>Katargam Zone</option>
+      </select>
+      <input type="date" id="eDateF" class="field-input" onchange="renderEntries()" style="flex:1;margin-bottom:0">
+      <button class="btn btn-secondary btn-sm" onclick="clearEFilters()">Clear</button>
+    </div>
+    <div id="entriesList"></div>
+  </div>
+
+  <!-- BOTTOM NAV (changes based on role) -->
+  <div class="bottom-nav" id="bottomNav"></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal" style="display:none">
+  <div class="modal">
+    <div class="modal-title">Edit Entry <button class="modal-close" onclick="closeModal()">✕</button></div>
+    <label class="field-label">Zone</label>
+    <select id="mZone" class="field-input">
+      <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+      <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+      <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+      <option>Limbayat Zone</option><option>Katargam Zone</option>
+    </select>
+    <label class="field-label">Item</label>
+    <input type="text" id="mItem" class="field-input" placeholder="Item name">
+    <label class="field-label">Tender Rate (₹ Excl. GST)</label>
+    <input type="number" id="mRate" class="field-input" placeholder="Rate">
+    <label class="field-label">Quantity (Nos)</label>
+    <input type="number" id="mQty" class="field-input" placeholder="Qty" value="1">
+    <label class="field-label">Location</label>
+    <input type="text" id="mLocation" class="field-input" placeholder="Location">
+    <label class="field-label">GPS</label>
+    <input type="text" id="mGPS" class="field-input" placeholder="GPS coordinates">
+    <label class="field-label">Sign Sub-type (IRC-67)</label>
+    <input type="text" id="mSubtype" class="field-input" placeholder="e.g. W/1 Speed Breaker Ahead">
+    <label class="field-label">Date</label>
+    <input type="text" id="mDate" class="field-input" placeholder="DD/MM/YYYY">
+    <label class="field-label">Time</label>
+    <input type="text" id="mTime" class="field-input" placeholder="HH:MM AM/PM">
+    <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+  </div>
+</div>
+
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut as fbOut}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import{getFirestore,collection,addDoc,getDocs,deleteDoc,updateDoc,doc,query,orderBy,serverTimestamp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const FIREBASE_CONFIG={apiKey:"AIzaSyBOxbeYWKkWvPoIjdZvjl5pzsUrpqXfR34",authDomain:"dsc-surat.firebaseapp.com",projectId:"dsc-surat",storageBucket:"dsc-surat.firebasestorage.app",messagingSenderId:"307545322026",appId:"1:307545322026:web:73dce105bcd0af63f50953"};
+const ANTHROPIC_KEY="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";
+const OWNER_EMAILS=["deltasignscorp@gmail.com","Deltasignscorp@gmail.com"]; // Add your email here
+
+const fbApp=initializeApp(FIREBASE_CONFIG);
+const auth=getAuth(fbApp);
+const db=getFirestore(fbApp);
+
+let currentUser=null,userRole='supervisor',entries=[],tenders=[],editingId=null,tempItems=[],pendingPhotos=[];
+
+// ── SPLASH ────────────────────────────────────────────────────────────────────
+// Hide splash immediately and show login
+document.getElementById('splash').style.display='none';
+document.getElementById('loginScreen').style.display='flex';
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+onAuthStateChanged(auth,user=>{
+  if(user){
+    currentUser=user;
+    userRole=OWNER_EMAILS.includes(user.email)?'owner':'supervisor';
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('app').style.display='block';
+    document.getElementById('roleBadge').textContent=userRole==='owner'?'OWNER':'SUPERVISOR';
+    document.getElementById('roleBadge').className='role-badge '+(userRole==='owner'?'role-owner':'role-supervisor');
+    if(user.photoURL){document.getElementById('userAvatar').src=user.photoURL;document.getElementById('userAvatar').style.display='block';}
+    setupNav();
+    loadAll();
+  }else{
+    document.getElementById('loginScreen').style.display='flex';
+    document.getElementById('app').style.display='none';
+  }
+});
+
+window.doGoogleLogin=async()=>{
+  try{await signInWithPopup(auth,new GoogleAuthProvider());}
+  catch(e){alert('Login failed: '+e.message);}
+};
+window.doLogout=()=>fbOut(auth);
+
+// ── NAV SETUP ─────────────────────────────────────────────────────────────────
+function setupNav(){
+  const nav=document.getElementById('bottomNav');
+  if(userRole==='owner'){
+    nav.innerHTML=`
+      <button class="nav-btn active" onclick="showPanel('Billing',this)"><span class="nav-icon">📊</span>Billing</button>
+      <button class="nav-btn" onclick="showPanel('Tenders',this)"><span class="nav-icon">📄</span>Tenders</button>
+      <button class="nav-btn" onclick="showPanel('Entries',this)"><span class="nav-icon">📋</span>Entries</button>`;
+    showPanel('Billing',nav.querySelector('.nav-btn'));
+  }else{
+    nav.innerHTML=`
+      <button class="nav-btn active" onclick="showPanel('Upload',this)"><span class="nav-icon">📸</span>Upload</button>
+      <button class="nav-btn" onclick="showPanel('Entries',this)"><span class="nav-icon">📋</span>My Entries</button>`;
+    showPanel('Upload',nav.querySelector('.nav-btn'));
+  }
+}
+
+window.showPanel=(name,el)=>{
+  ['Upload','Billing','Tenders','Entries'].forEach(n=>{
+    const p=document.getElementById('panel'+n);
+    if(p)p.style.display='none';
+  });
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const p=document.getElementById('panel'+name);
+  if(p)p.style.display='block';
+  if(el)el.classList.add('active');
+  if(name==='Billing')renderBilling();
+  if(name==='Entries')renderEntries();
+  if(name==='Tenders')renderTenders();
+};
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+async function loadAll(){
+  const [eSnap,tSnap]=await Promise.all([
+    getDocs(query(collection(db,'entries'),orderBy('createdAt','desc'))),
+    getDocs(collection(db,'tenders'))
+  ]);
+  entries=eSnap.docs.map(d=>({id:d.id,...d.data()}));
+  tenders=tSnap.docs.map(d=>({id:d.id,...d.data()}));
+  renderBilling();renderEntries();renderTenders();
+}
+
+// ── PDF UPLOAD + AI EXTRACTION ────────────────────────────────────────────────
+
+const TENDER_PRESETS = {"Signage - Athwa Zone 2026": {"zone": "Athwa Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Sign Board (244x122cm)", "rate": 21287.51}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}]}, "Signage - Udhna Zone 2026": {"zone": "Udhna-A Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Retro Reflective Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}};
+
+window.loadPreset=(name)=>{
+  const p=TENDER_PRESETS[name];
+  if(!p)return;
+  document.getElementById('tName').value=name;
+  document.getElementById('tZone').value=p.zone;
+  tempItems=[...p.items];
+  renderItemsBuilder();
+  document.getElementById('pdfStatus').innerHTML='<div class="alert alert-success">✅ '+tempItems.length+' items loaded! Review below then click Save Tender.</div>';
+};
+
+function renderItemsBuilder(){
+  const el=document.getElementById('extractedItems');
+  if(!tempItems.length){el.innerHTML='';return;}
+  let html='<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;">';
+  html+='<div style="font-size:11px;color:var(--orange);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">'+tempItems.length+' Items Ready</div>';
+  tempItems.forEach((it,i)=>{
+    html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:12px;flex:1;padding-right:8px">${it.name}</span>
+      <span style="font-family:var(--fm);font-size:12px;color:var(--orange);white-space:nowrap;margin-right:8px">₹${it.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}</span>
+      <button onclick="tempItems.splice(${i},1);renderItemsBuilder();" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px;line-height:1">✕</button>
+    </div>`;
+  });
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+window.addItemRow=()=>{
+  const name=document.getElementById('newItemName').value;
+  const rate=parseFloat(document.getElementById('newItemRate').value);
+  if(!name)return alert('Please select an item.');
+  if(!rate||rate<=0)return alert('Please enter a valid rate.');
+  tempItems.push({name,rate});
+  document.getElementById('newItemName').value='';
+  document.getElementById('newItemRate').value='';
+  renderItemsBuilder();
+};
+
+window.handlePDF=async(file)=>{
+  if(!file)return;
+  document.getElementById('pdfStatus').innerHTML=`<div class="alert alert-info">⏳ AI is reading your Schedule B PDF...</div>`;
+  document.getElementById('extractedItems').innerHTML='';
+  document.getElementById('saveTenderBtn').style.display='none';
+  tempItems=[];
+  try{
+    const b64=await toBase64(file);
+    const resp=await fetch('https://misty-morning-0859.deltasignscorp.workers.dev',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-opus-4-5',max_tokens:2000,
+        messages:[{role:'user',content:[
+          {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+          {type:'text',text:`This is a Schedule B / Bill of Quantities from a Surat Municipal Corporation road signage tender. Extract ALL items with their rates. Return ONLY a JSON array like this:
+[{"item_no":"1","name":"Full item name","unit":"Nos","rate":217.40},{"item_no":"2","name":"Full item name","unit":"Nos","rate":2068.00}]
+Include every item. Return only the JSON array, no other text.`}
+        ]}]
+      })
+    });
+    const result=await resp.json();
+    const text=result.content?.map(c=>c.text||'').join('')||'';
+    const clean=text.replace(/```json|```/g,'').trim();
+    tempItems=JSON.parse(clean);
+    renderExtractedItems();
+    document.getElementById('pdfStatus').innerHTML=`<div class="alert alert-success">✅ Found ${tempItems.length} items from Schedule B</div>`;
+    // btn always visible
+  }catch(e){
+    document.getElementById('pdfStatus').innerHTML=`<div class="alert alert-error">❌ Could not read PDF. Try again or add items manually.</div>`;
+    console.error(e);
+  }
+};
+
+function renderExtractedItems(){
+  if(!tempItems.length)return;
+  let html=`<div class="card"><div class="card-title">📋 Extracted Items</div>`;
+  tempItems.forEach((it,i)=>{
+    html+=`<div class="item-builder-row">
+      <span style="flex:2;font-size:12px">${it.item_no?'['+it.item_no+'] ':''}${it.name}</span>
+      <input type="number" value="${it.rate}" onchange="tempItems[${i}].rate=parseFloat(this.value)" style="width:90px;background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;color:var(--orange);font-family:var(--fm);text-align:right">
+      <button onclick="tempItems.splice(${i},1);renderExtractedItems()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0 4px">✕</button>
+    </div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('extractedItems').innerHTML=html;
+}
+
+window.saveTender=async()=>{
+  const name=document.getElementById('tName').value.trim();
+  const zone=document.getElementById('tZone').value;
+  if(!name||!zone)return alert('Enter tender name and select zone.');
+  if(!tempItems.length)return alert('Please load a tender or add items first.');
+  await addDoc(collection(db,'tenders'),{name,zone,items:tempItems,createdAt:serverTimestamp()});
+  alert('Tender saved!');
+  document.getElementById('tName').value='';
+  document.getElementById('tZone').value='';
+  document.getElementById('pdfStatus').innerHTML='';
+  document.getElementById('extractedItems').innerHTML='';
+  document.getElementById('saveTenderBtn').style.display='none';
+  tempItems=[];
+  await loadAll();
+  tenderTab('list',document.querySelectorAll('.tab-item')[0]);
+};
+
+function renderTenders(){
+  const el=document.getElementById('tenderListPanel');
+  if(!el)return;
+  if(!tenders.length){el.innerHTML=`<div class="empty"><div class="empty-icon">📄</div><p>No tenders yet.<br>Add your Schedule B tenders.</p></div>`;return;}
+  el.innerHTML=tenders.map(t=>`
+    <div class="tender-card">
+      <div class="tender-card-hdr">
+        <div><div class="tender-card-name">${t.name}</div><div class="tender-card-zone">${t.zone}</div></div>
+        <button class="btn btn-danger btn-sm" onclick="removeTender('${t.id}')">Remove</button>
+      </div>
+      <div class="tender-items-list">
+        ${(t.items||[]).map(it=>`<div class="t-item-row"><span>${it.name}</span><span class="t-item-rate">₹${parseFloat(it.rate).toLocaleString('en-IN',{minimumFractionDigits:2})}</span></div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+window.removeTender=async(id)=>{
+  if(!confirm('Remove this tender? Existing entries will not be deleted.'))return;
+  await deleteDoc(doc(db,'tenders',id));
+  await loadAll();
+};
+
+window.tenderTab=(tab,el)=>{
+  document.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tenderListPanel').style.display=tab==='list'?'block':'none';
+  document.getElementById('tenderAddPanel').style.display=tab==='add'?'block':'none';
+};
+
+// ── PHOTO PROCESSING ──────────────────────────────────────────────────────────
+window.handlePhotos=(files)=>{
+  pendingPhotos=Array.from(files);
+  const grid=document.getElementById('photoGrid');
+  grid.innerHTML='';
+  pendingPhotos.forEach(f=>{
+    const img=document.createElement('img');img.className='photo-thumb';img.src=URL.createObjectURL(f);grid.appendChild(img);
+  });
+  document.getElementById('processBtn').style.display=pendingPhotos.length?'block':'none';
+};
+
+window.processPhotos=async()=>{
+  if(!pendingPhotos.length)return;
+  document.getElementById('processBtn').style.display='none';
+  document.getElementById('aiResults').innerHTML='';
+  for(let i=0;i<pendingPhotos.length;i++){
+    await processOnePhoto(pendingPhotos[i],i);
+  }
+  pendingPhotos=[];
+  document.getElementById('photoGrid').innerHTML='';
+};
+
+async function processOnePhoto(file,idx){
+  const resultId='result_'+idx;
+  document.getElementById('aiResults').innerHTML+=`
+    <div class="ai-card" id="${resultId}">
+      <div class="card-title">📷 Photo ${idx+1}: ${file.name}</div>
+      <div class="ai-steps" id="steps_${idx}">
+        <div class="ai-step"><div class="ai-step-icon step-active">🔍</div><span>Reading GPS stamp & location...</span></div>
+      </div>
+      <div class="ai-progress" id="prog_${idx}" style="width:20%"></div>
+    </div>`;
+
+  try{
+    const b64=await toBase64(file);
+    setStep(idx,1,'Reading photo and identifying item...',30);
+
+    const resp=await fetch('https://misty-morning-0859.deltasignscorp.workers.dev',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-opus-4-5',max_tokens:1000,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
+          {type:'text',text:`Analyze this GPS-stamped installation photo from Delta Signs Corporation Surat.
+READ GPS STAMP (bottom of image): extract date DD/MM/YYYY, time HH:MM AM/PM, full address, GPS coordinates.
+IDENTIFY ITEM: Look at shape and symbol.
+- Red triangle board = Cautionary Sign Triangle. Check symbol: bump/hump=W/1 Speed Breaker, walking person=W/8 Pedestrian Crossing, children=W/9 School, worker=W/10 Men at Work
+- Blue/red circle board = Regulatory Sign Circular. Check symbol: left arrow on blue=R/12 Keep Left, red ring=speed limit or prohibition
+- Rectangle board = Informatory Sign Rectangle
+- Octagonal red = STOP Sign
+- Inverted triangle = Give Way Sign
+- Black yellow conical bollard = Jumbo Swiss Type Traffic Bollard
+- Small flat road stud = Cat Eye or Solar Road Stud
+- U-shape rubber on kerb = Flexible Median Marker FMM
+ZONE from GPS address: Athwa/Athwalines/Piplod=Athwa Zone, Bhestan/Udhna/Pandesara=Udhna-A Zone, Varachha/Sarthana/Vrajbhoomi=Varachha-A Zone, Katargam=Katargam Zone, Central=Central Zone, Rander/Adajan=Rander Zone
+Return ONLY JSON: {"date":"DD/MM/YYYY","time":"HH:MM AM/PM","location":"address","gps":"Lat X Long X","zone_guess":"zone","item_identified":"item name","item_subtype":"IRC code e.g. W/1 Speed Breaker Ahead or empty","work_type":"New Installation or Repair/Maintenance"}`
+        ]}]
+      })
+    });
+
+    const rawText=await resp.text();
+    let result;
+    try{result=JSON.parse(rawText);}catch(e){throw new Error('Worker returned invalid response: '+rawText.substring(0,200));}
+    const text=result.content?.map(c=>c.text||'').join('')||'';
+    if(!text)throw new Error('No content in API response: '+JSON.stringify(result));
+    const clean=text.replace(/```json|```/g,'').trim();
+    const data=JSON.parse(clean);
+
+    setStep(idx,2,'Matching item to tender rates...',60);
+
+    // Find matching tender
+    const matchedTender=findMatchingTender(data.zone_guess,data.item_identified);
+
+    setStep(idx,3,'Saving entry to database...',85);
+
+    const entry={
+      date:data.date||'',time:data.time||'',
+      zone:data.zone_guess||'',
+      subtype:data.item_subtype||'',
+      location:data.location||'',gps:data.gps||'',
+      item:matchedTender?matchedTender.itemName:data.item_identified,
+      rate:matchedTender?matchedTender.rate:0,
+      qty:1,total:matchedTender?matchedTender.rate:0,
+      tenderName:matchedTender?matchedTender.tenderName:'',
+      workType:data.work_type||'New Installation',
+      addedBy:currentUser.displayName||currentUser.email,
+      userId:currentUser.uid,
+      createdAt:serverTimestamp()
+    };
+
+    const docRef=await addDoc(collection(db,'entries'),entry);
+    entries.unshift({id:docRef.id,...entry});
+
+    setStep(idx,4,'Done!',100);
+    showResult(idx,resultId,data,matchedTender,docRef.id);
+    renderBilling();
+
+  }catch(e){
+    console.error(e);
+    document.getElementById('steps_'+idx).innerHTML=`<div class="ai-step"><div class="ai-step-icon step-err">❌</div><span>Error reading photo. Check console.</span></div>`;
+  }
+}
+
+function findMatchingTender(zoneGuess,itemIdentified){
+  if(!zoneGuess||!itemIdentified)return null;
+  const zoneTenders=tenders.filter(t=>t.zone===zoneGuess);
+  if(!zoneTenders.length){
+    // Try all tenders
+    for(const t of tenders){
+      const match=matchItem(t.items||[],itemIdentified);
+      if(match)return{tenderName:t.name,itemName:match.name,rate:parseFloat(match.rate)};
+    }
+    return null;
+  }
+  for(const t of zoneTenders){
+    const match=matchItem(t.items||[],itemIdentified);
+    if(match)return{tenderName:t.name,itemName:match.name,rate:parseFloat(match.rate)};
+  }
+  return null;
+}
+
+function matchItem(items,identified){
+  const id=identified.toLowerCase();
+  const keywords={
+    'bollard':['bollard','swiss'],
+    'triangle':['triangle','cautionary','speed breaker','cautionary sign'],
+    'circular':['circular','regulatory','keep left','arrow'],
+    'cat eye':['cat eye','cat-eye'],
+    'solar':['solar','stud'],
+    'median':['median','marker','fmm'],
+    'rectangle':['rectangle','informatory'],
+    'stop':['stop','octagonal'],
+    'parking':['parking'],
+    'give way':['give way','inverted'],
+    'pedestrian':['pedestrian'],
+    'spring':['spring post'],
+  };
+  for(const[key,kwords]of Object.entries(keywords)){
+    if(kwords.some(k=>id.includes(k))){
+      const found=items.find(it=>it.name.toLowerCase().includes(key)||kwords.some(k=>it.name.toLowerCase().includes(k)));
+      if(found)return found;
+    }
+  }
+  return items.find(it=>it.name.toLowerCase().split(' ').some(w=>w.length>3&&id.includes(w)));
+}
+
+function setStep(idx,step,text,prog){
+  const steps=['Reading GPS stamp & location...','Reading photo and identifying item...','Matching item to tender rates...','Saving entry to database...','Done!'];
+  let html='';
+  for(let i=0;i<steps.length;i++){
+    let cls=i<step?'step-done':i===step?'step-active':'step-wait';
+    let icon=i<step?'✓':i===step?'⏳':'○';
+    if(step===4&&i===4){cls='step-done';icon='✓';}
+    html+=`<div class="ai-step"><div class="ai-step-icon ${cls}">${icon}</div><span style="color:${i<step?'var(--green)':i===step?'var(--ink)':'var(--muted)'}">${steps[i]}</span></div>`;
+  }
+  document.getElementById('steps_'+idx).innerHTML=html;
+  document.getElementById('prog_'+idx).style.width=prog+'%';
+}
+
+function showResult(idx,cardId,data,matched,entryId){
+  const card=document.getElementById(cardId);
+  const rateDisplay=matched?`₹${matched.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}`:'⚠️ No match found';
+  const amtDisplay=matched?`₹${matched.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}`:'—';
+  card.innerHTML+=`
+    <div style="margin-top:12px;padding:12px;background:var(--surface2);border-radius:8px;font-size:12px;line-height:2">
+      <div>📍 <strong>${data.location||'—'}</strong></div>
+      <div>🕐 ${data.date||'—'} ${data.time||''} &nbsp;|&nbsp; 📌 ${data.zone_guess||'—'}</div>
+      <div>🔧 ${matched?matched.itemName:data.item_identified||'—'} &nbsp;|&nbsp; 💰 ${rateDisplay}</div>
+      ${!matched?`<div style="color:var(--gold)">⚠️ Item not matched to tender. Please edit this entry and set the correct item and rate.</div>`:''}
+    </div>
+    <button class="btn btn-secondary btn-sm" style="margin-top:8px;width:auto" onclick="openEditById('${entryId}')">✏️ Edit if wrong</button>`;
+}
+
+// ── BILLING ───────────────────────────────────────────────────────────────────
+function getFiltered(){
+  const from=document.getElementById('bFrom')?.value;
+  const to=document.getElementById('bTo')?.value;
+  const zone=document.getElementById('bZone')?.value;
+  return entries.filter(e=>{
+    if(zone&&e.zone!==zone)return false;
+    if(from||to){const p=(e.date||'').split('/');if(p.length===3){const iso=`${p[2]}-${p[1]}-${p[0]}`;if(from&&iso<from)return false;if(to&&iso>to)return false;}}
+    return true;
+  });
+}
+
+function renderBilling(){
+  const f=getFiltered();
+  const tAmt=f.reduce((s,e)=>s+(e.total||0),0);
+  const tQty=f.reduce((s,e)=>s+(e.qty||0),0);
+  const zones=[...new Set(f.map(e=>e.zone).filter(Boolean))].sort();
+  const mEl=document.getElementById('metrics');
+  if(mEl)mEl.innerHTML=`
+    <div class="metric"><div class="metric-label">Total Items</div><div class="metric-val">${tQty}</div><div class="metric-sub">Nos installed</div></div>
+    <div class="metric"><div class="metric-label">Amount Excl. GST</div><div class="metric-val orange" style="font-size:16px">${fmt(tAmt)}</div></div>
+    <div class="metric"><div class="metric-label">GST 18%</div><div class="metric-val" style="font-size:15px">${fmt(tAmt*0.18)}</div></div>
+    <div class="metric"><div class="metric-label">Total Incl. GST</div><div class="metric-val orange" style="font-size:14px">${fmt(tAmt*1.18)}</div></div>`;
+  const bEl=document.getElementById('billingZones');
+  if(!bEl)return;
+  if(!f.length){bEl.innerHTML=`<div class="empty"><div class="empty-icon">📊</div><p>No entries found</p></div>`;return;}
+  let html='';
+  zones.forEach(zone=>{
+    const ze=f.filter(e=>e.zone===zone);
+    const zT=ze.reduce((s,e)=>s+(e.total||0),0),zQ=ze.reduce((s,e)=>s+(e.qty||0),0);
+    const ig={};ze.forEach(e=>{const k=e.item||'Unknown';if(!ig[k])ig[k]={qty:0,rate:e.rate||0,total:0};ig[k].qty+=e.qty||0;ig[k].total+=(e.total||0);});
+    let rows=Object.entries(ig).map(([item,g])=>`<tr><td>${item}</td><td class="td-right td-mono">${g.qty}</td><td class="td-right td-mono">${fmt(g.rate)}</td><td class="td-right td-orange">${fmt(g.total)}</td></tr>`).join('');
+    rows+=`<tr class="tot-row"><td colspan="2">Zone Total — ${zQ} Nos</td><td></td><td class="td-right">${fmt(zT)}</td></tr>`;
+    html+=`<div class="zone-block"><div class="zone-hdr"><span class="zone-hdr-name">📍 ${zone}</span><span class="zone-hdr-amt">${fmt(zT)}</span></div><table class="zone-table"><thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  });
+  bEl.innerHTML=html;
+}
+
+window.clearBFilters=()=>{document.getElementById('bFrom').value='';document.getElementById('bTo').value='';document.getElementById('bZone').value='';renderBilling();};
+
+// ── ENTRIES ───────────────────────────────────────────────────────────────────
+function renderEntries(){
+  const zf=document.getElementById('eZoneF')?.value;
+  const df=document.getElementById('eDateF')?.value;
+  let f=entries.filter(e=>{
+    if(zf&&e.zone!==zf)return false;
+    if(df){const p=(e.date||'').split('/');if(p.length===3){const iso=`${p[2]}-${p[1]}-${p[0]}`;if(iso!==df)return false;}}
+    return true;
+  });
+  const el=document.getElementById('entriesList');
+  if(!el)return;
+  if(!f.length){el.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><p>No entries found</p></div>`;return;}
+  el.innerHTML=f.map(e=>`
+    <div class="entry-card">
+      <div class="entry-top"><span class="entry-zone">${e.zone||'—'}</span><span class="entry-amt">${fmt(e.total||0)}</span></div>
+      <div class="entry-item">${e.item||'—'}</div>
+      <div class="entry-loc">📍 ${e.location||'—'}</div>
+      <div class="entry-meta">${e.date||''} ${e.time?'· '+e.time:''} · ${e.qty||1} Nos · ${e.workType||''} ${e.addedBy?'· by '+e.addedBy:''}</div>
+      ${userRole==='owner'?`<div class="entry-actions"><button class="btn-edit" onclick="openEditById('${e.id}')">✏️ Edit</button><button class="btn-del" onclick="deleteEntry('${e.id}')">🗑 Delete</button></div>`:''}
+    </div>`).join('');
+}
+
+window.clearEFilters=()=>{document.getElementById('eZoneF').value='';document.getElementById('eDateF').value='';renderEntries();};
+
+// ── EDIT / DELETE ─────────────────────────────────────────────────────────────
+window.openEditById=(id)=>{
+  const e=entries.find(e=>e.id===id);if(!e)return;
+  editingId=id;
+  document.getElementById('mZone').value=e.zone||'';
+  document.getElementById('mItem').value=e.item||'';
+  document.getElementById('mRate').value=e.rate||0;
+  document.getElementById('mQty').value=e.qty||1;
+  document.getElementById('mLocation').value=e.location||'';
+  document.getElementById('mGPS').value=e.gps||'';
+  if(document.getElementById('mSubtype'))document.getElementById('mSubtype').value=e.subtype||'';
+  document.getElementById('mDate').value=e.date||'';
+  document.getElementById('mTime').value=e.time||'';
+  document.getElementById('editModal').style.display='flex';
+};
+
+window.closeModal=()=>{document.getElementById('editModal').style.display='none';editingId=null;};
+
+window.saveEdit=async()=>{
+  if(!editingId)return;
+  const rate=parseFloat(document.getElementById('mRate').value)||0;
+  const qty=parseFloat(document.getElementById('mQty').value)||1;
+  const updates={
+    zone:document.getElementById('mZone').value,
+    item:document.getElementById('mItem').value,
+    rate,qty,total:rate*qty,
+    location:document.getElementById('mLocation').value,
+    subtype:(document.getElementById('mSubtype')||{value:''}).value,
+    gps:document.getElementById('mGPS').value,
+    date:document.getElementById('mDate').value,
+    time:document.getElementById('mTime').value,
+  };
+  await updateDoc(doc(db,'entries',editingId),updates);
+  const idx=entries.findIndex(e=>e.id===editingId);
+  if(idx>-1)entries[idx]={...entries[idx],...updates};
+  closeModal();renderEntries();renderBilling();
+};
+
+window.deleteEntry=async(id)=>{
+  if(!confirm('Delete this entry?'))return;
+  await deleteDoc(doc(db,'entries',id));
+  entries=entries.filter(e=>e.id!==id);
+  renderEntries();renderBilling();
+};
+
+// ── EXCEL DOWNLOAD ────────────────────────────────────────────────────────────
+window.downloadExcel=()=>{
+  const f=getFiltered();if(!f.length)return alert('No data to export.');
+  const wb=XLSX.utils.book_new();
+  const zones=[...new Set(f.map(e=>e.zone).filter(Boolean))].sort();
+
+  // Master sheet
+  const masterRows=[["Sr.No","Date","Time","Zone","Item","Sign Sub-type","Qty (Nos)","Tender Rate (₹ Excl. GST)","Total Amount (₹)","Location","GPS","Work Type","Added By"]];
+  f.forEach((e,i)=>masterRows.push([i+1,e.date,e.time||'',e.zone,e.item,e.subtype||'',e.qty||1,e.rate||0,e.total||0,e.location,e.gps||'',e.workType||'',e.addedBy||'']));
+  const grandAmt=f.reduce((s,e)=>s+(e.total||0),0);
+  masterRows.push(['','','','','GRAND TOTAL',f.reduce((s,e)=>s+(e.qty||0),0),'',grandAmt,'','','','']);
+  const wsMaster=XLSX.utils.aoa_to_sheet(masterRows);
+  wsMaster['!cols']=[5,12,10,18,36,8,22,18,42,28,18,20].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,wsMaster,'MASTER');
+
+  // Zone sheets
+  zones.forEach(zone=>{
+    const ze=f.filter(e=>e.zone===zone);
+    const rows=[["Sr.No","Date","Time","Item","Sign Sub-type","Qty (Nos)","Tender Rate (₹ Excl. GST)","Total Amount (₹)","Location","GPS","Work Type"]];
+    ze.forEach((e,i)=>rows.push([i+1,e.date,e.time||'',e.item,e.subtype||'',e.qty||1,e.rate||0,e.total||0,e.location,e.gps||'',e.workType||'']));
+    const zAmt=ze.reduce((s,e)=>s+(e.total||0),0);
+    rows.push(['','','','ZONE TOTAL',ze.reduce((s,e)=>s+(e.qty||0),0),'',zAmt,'','','']);
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[5,12,10,36,8,22,18,42,28,18].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb,ws,zone.substring(0,31));
+  });
+
+  XLSX.writeFile(wb,`DSC_Signage_Master_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function fmt(n){return'₹'+(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function toBase64(file){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const canvas=document.createElement('canvas');
+      let w=img.width, h=img.height;
+      const max=1024;
+      if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      const b64=canvas.toDataURL('image/jpeg',0.7).split(',')[1];
+      URL.revokeObjectURL(url);
+      res(b64);
+    };
+    img.onerror=rej;
+    img.src=url;
+  });
+}
+</script>
+</body>
+</html><script>
+const TENDER_PRESETS={"Signage - Athwa Zone 2026": {"zone": "Athwa Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Sign Board (244x122cm)", "rate": 21287.51}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}]}, "Signage - Udhna-A Zone 2026": {"zone": "Udhna-A Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}, "Signage - Udhna-B Zone 2026": {"zone": "Udhna-B Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}, "Signage - Central Zone 2026": {"zone": "Central Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Delineator (750mm Height)", "rate": 850.0}, {"name": "Blinker Traffic Signal Type (Pole Mounted)", "rate": 3850.0}, {"name": "Traffic Cone (Temporary)", "rate": 501.0}, {"name": "Barricade CGI Sheet (per Sqmt)", "rate": 124.72}, {"name": "Temporary Traffic Sign (Construction Zone)", "rate": 1800.0}, {"name": "Metal Drum Delineator (300mm Dia)", "rate": 286.0}, {"name": "Solar Blinker (Barricading)", "rate": 248.0}]}, "Signage - Varachha-A Zone 2026": {"zone": "Varachha-A Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}, "Signage - Varachha-B Zone 2026": {"zone": "Varachha-B Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}, "Signage - Katargam Zone 2026": {"zone": "Katargam Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}, "Signage - Sarthana Zone-B 2026": {"zone": "Rander Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}};
+const IRC_SUBTYPES={"Cautionary Sign \u2014 Triangle (90x90x90cm)": ["W/1 \u2014 Speed Breaker Ahead", "W/2 \u2014 Crossroads Ahead", "W/3 \u2014 T-Junction Ahead", "W/4 \u2014 Staggered Junction", "W/5 \u2014 Y-Junction Ahead", "W/6 \u2014 Side Road Junction", "W/7 \u2014 Roundabout Ahead", "W/8 \u2014 Pedestrian Crossing", "W/9 \u2014 School Ahead", "W/10 \u2014 Men at Work / Road Works", "W/11 \u2014 Narrow Road Ahead", "W/12 \u2014 Narrow Bridge Ahead", "W/13 \u2014 Uneven / Bumpy Road", "W/14 \u2014 Slippery Road", "W/15 \u2014 Steep Ascent", "W/16 \u2014 Steep Descent", "W/17 \u2014 Falling Rocks", "W/18 \u2014 Ferry Ahead", "W/19 \u2014 Level Crossing (Guarded)", "W/20 \u2014 Level Crossing (Unguarded)", "W/21 \u2014 Cattle on Road", "W/22 \u2014 Cyclists Crossing", "W/24 \u2014 Gap in Median", "W/25 \u2014 Hump Bridge Ahead", "W/26 \u2014 Quay or River Bank", "W/27 \u2014 Dangerous Dip", "W/28 \u2014 Road Narrows Both Sides", "W/29 \u2014 Road Narrows on Right", "W/30 \u2014 Road Narrows on Left", "W/31 \u2014 Side Wind", "W/32 \u2014 Accident Zone"], "Regulatory Sign \u2014 Circular (60cm Dia)": ["R/1 \u2014 STOP", "R/2 \u2014 Give Way", "R/3 \u2014 No Entry", "R/4 \u2014 No Left Turn", "R/5 \u2014 No Right Turn", "R/6 \u2014 No U-Turn", "R/7 \u2014 No Overtaking", "R/8 \u2014 No Parking", "R/9 \u2014 No Stopping or Standing", "R/10 \u2014 Speed Limit 10", "R/10 \u2014 Speed Limit 20", "R/10 \u2014 Speed Limit 30", "R/10 \u2014 Speed Limit 40", "R/10 \u2014 Speed Limit 50", "R/10 \u2014 Speed Limit 60", "R/11 \u2014 Minimum Speed Limit", "R/12 \u2014 Keep Left (Blue Arrow)", "R/13 \u2014 Keep Right", "R/14 \u2014 Compulsory Ahead", "R/15 \u2014 Compulsory Turn Left", "R/16 \u2014 Compulsory Turn Right", "R/17 \u2014 Compulsory Ahead or Turn Left", "R/18 \u2014 Compulsory Ahead or Turn Right", "R/19 \u2014 Pass Either Side", "R/20 \u2014 Horn Prohibited", "R/21 \u2014 Axle Load Limit", "R/22 \u2014 Height Limit", "R/23 \u2014 Width Limit", "R/24 \u2014 Length Limit"], "Informatory Sign \u2014 Rectangle (80x60cm)": ["Hospital Ahead", "Police Station", "Petrol Pump / Fuel Station", "Parking Area (P)", "Bus Stop", "Taxi Stand", "Rest Area", "Toilet / Restroom Ahead", "Restaurant Ahead", "Hotel Ahead", "First Aid Post", "Telephone Ahead", "Tourist Information", "Camping Area", "School Zone Info", "Direction to City"], "STOP Sign \u2014 Octagonal (90cm)": ["R/1 \u2014 STOP (Octagonal Red)"], "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)": ["R/2 \u2014 Give Way (Inverted Triangle)"], "Parking Sign (60x60cm + 60x20cm plate)": ["P \u2014 Parking Allowed", "R/8 \u2014 No Parking", "Parking for Disabled", "Parking Time Limited", "Parking for Two Wheelers Only"]};
+</script>
+ html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DSC — Signage Master</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#0e0e0e;--surface:#1a1a1a;--surface2:#232323;--surface3:#2a2a2a;
+  --border:#2e2e2e;--ink:#f0ede8;--muted:#666;--muted2:#888;
+  --orange:#f56a00;--orange2:#ff8c2a;--white:#ffffff;
+  --green:#2ecc71;--red:#e74c3c;--blue:#3498db;--gold:#f1c40f;
+  --fs:'Outfit',sans-serif;--fm:'JetBrains Mono',monospace;--fd:'Bebas Neue',sans-serif;
+}
+body{background:var(--bg);color:var(--ink);font-family:var(--fs);min-height:100vh;overflow-x:hidden;}
+
+/* SPLASH */
+#splash{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1000;transition:opacity .5s;}
+#splash.hide{opacity:0;pointer-events:none;}
+.splash-logo{width:80px;height:80px;border-radius:16px;margin-bottom:20px;animation:pulse 2s infinite;}
+.splash-name{font-family:var(--fd);font-size:32px;letter-spacing:3px;color:var(--orange);margin-bottom:4px;}
+.splash-sub{font-size:12px;color:var(--muted);font-family:var(--fm);letter-spacing:2px;text-transform:uppercase;}
+@keyframes pulse{0%,100%{transform:scale(1);}50%{transform:scale(1.05);}}
+
+/* LOGIN */
+#loginScreen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg);}
+.login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 32px;max-width:380px;width:100%;text-align:center;}
+.login-logo{width:72px;height:72px;border-radius:14px;margin:0 auto 16px;}
+.login-company{font-family:var(--fd);font-size:26px;letter-spacing:2px;color:var(--orange);margin-bottom:4px;}
+.login-tagline{font-size:12px;color:var(--muted);font-family:var(--fm);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:32px;}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;font-size:14px;font-weight:500;cursor:pointer;color:var(--ink);transition:all .2s;font-family:var(--fs);}
+.btn-google:hover{border-color:var(--orange);background:var(--surface3);}
+
+/* APP */
+#app{display:none;}
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50;}
+.hdr-left{display:flex;align-items:center;gap:10px;}
+.hdr-logo{width:36px;height:36px;border-radius:8px;}
+.hdr-title{font-family:var(--fd);font-size:20px;letter-spacing:1.5px;color:var(--orange);}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+.user-avatar{width:32px;height:32px;border-radius:50%;border:2px solid var(--orange);object-fit:cover;}
+.role-badge{font-size:10px;font-family:var(--fm);padding:3px 8px;border-radius:20px;letter-spacing:.5px;}
+.role-owner{background:rgba(245,106,0,.15);color:var(--orange);border:1px solid rgba(245,106,0,.3);}
+.role-supervisor{background:rgba(52,152,219,.15);color:var(--blue);border:1px solid rgba(52,152,219,.3);}
+.btn-logout{background:none;border:1px solid var(--border);color:var(--muted);padding:5px 10px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--fm);}
+
+/* BOTTOM NAV */
+.bottom-nav{position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);display:flex;z-index:50;padding-bottom:env(safe-area-inset-bottom);}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px;cursor:pointer;border:none;background:none;color:var(--muted);font-size:10px;font-family:var(--fs);transition:color .2s;gap:3px;}
+.nav-btn.active{color:var(--orange);}
+.nav-icon{font-size:22px;line-height:1;}
+
+/* CONTENT */
+.content{padding:16px;padding-bottom:90px;max-width:640px;margin:0 auto;}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;}
+.card-title{font-size:13px;font-weight:600;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+
+/* FORM ELEMENTS */
+.field-label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.8px;}
+.field-input{width:100%;background:var(--surface2);border:1.5px solid var(--border);border-radius:8px;padding:11px 13px;font-size:14px;font-family:var(--fs);color:var(--ink);margin-bottom:14px;transition:border-color .2s;}
+.field-input:focus{outline:none;border-color:var(--orange);}
+.field-input::placeholder{color:var(--muted);}
+.field-readonly{background:var(--surface3);border:1.5px solid var(--border);border-radius:8px;padding:11px 13px;font-size:14px;font-family:var(--fm);color:var(--orange);margin-bottom:14px;}
+
+/* PHOTO UPLOAD */
+.photo-zone{border:2px dashed var(--border);border-radius:10px;padding:28px 16px;text-align:center;cursor:pointer;position:relative;transition:all .2s;margin-bottom:14px;}
+.photo-zone:hover,.photo-zone.over{border-color:var(--orange);background:rgba(245,106,0,.05);}
+.photo-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.photo-zone-icon{font-size:32px;margin-bottom:8px;}
+.photo-zone-text{font-size:14px;font-weight:500;margin-bottom:4px;}
+.photo-zone-sub{font-size:11px;color:var(--muted);font-family:var(--fm);}
+.photo-grid{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.photo-thumb{width:72px;height:72px;object-fit:cover;border-radius:8px;border:2px solid var(--border);}
+
+/* BUTTONS */
+.btn{width:100%;padding:13px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .2s;font-family:var(--fs);letter-spacing:.3px;}
+.btn-primary{background:var(--orange);color:#fff;}
+.btn-primary:hover{background:var(--orange2);}
+.btn-primary:disabled{opacity:.4;cursor:not-allowed;}
+.btn-secondary{background:var(--surface2);color:var(--ink);border:1px solid var(--border);}
+.btn-secondary:hover{border-color:var(--orange);}
+.btn-danger{background:rgba(231,76,60,.1);color:var(--red);border:1px solid rgba(231,76,60,.3);}
+.btn-sm{width:auto;padding:8px 14px;font-size:12px;}
+
+/* ALERTS */
+.alert{padding:12px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.alert-success{background:rgba(46,204,113,.1);border:1px solid rgba(46,204,113,.3);color:var(--green);}
+.alert-error{background:rgba(231,76,60,.1);border:1px solid rgba(231,76,60,.3);color:var(--red);}
+.alert-info{background:rgba(52,152,219,.1);border:1px solid rgba(52,152,219,.3);color:var(--blue);}
+.alert-warn{background:rgba(241,196,15,.1);border:1px solid rgba(241,196,15,.3);color:var(--gold);}
+
+/* AI STATUS CARD */
+.ai-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:14px;position:relative;overflow:hidden;}
+.ai-progress{position:absolute;bottom:0;left:0;height:2px;background:var(--orange);transition:width .3s;border-radius:0 0 14px 14px;}
+.ai-steps{display:flex;flex-direction:column;gap:8px;}
+.ai-step{display:flex;align-items:center;gap:10px;font-size:13px;}
+.ai-step-icon{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.step-wait{background:var(--surface3);color:var(--muted);}
+.step-active{background:rgba(245,106,0,.2);color:var(--orange);animation:stepPulse 1s infinite;}
+.step-done{background:rgba(46,204,113,.2);color:var(--green);}
+.step-err{background:rgba(231,76,60,.2);color:var(--red);}
+@keyframes stepPulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.metric{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px;}
+.metric-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-weight:600;}
+.metric-val{font-size:21px;font-weight:700;font-family:var(--fm);}
+.metric-val.orange{color:var(--orange);}
+.metric-sub{font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* ZONE BLOCKS */
+.zone-block{background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:12px;overflow:hidden;}
+.zone-hdr{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.zone-hdr-name{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;}
+.zone-hdr-amt{font-size:13px;font-family:var(--fm);color:var(--orange);font-weight:500;}
+.zone-table{width:100%;border-collapse:collapse;font-size:12px;}
+.zone-table th{padding:8px 12px;text-align:left;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid var(--border);font-weight:600;}
+.zone-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+.zone-table tr:last-child td{border-bottom:none;}
+.zone-table .tot-row td{background:var(--surface2);font-weight:600;font-family:var(--fm);font-size:11px;}
+.td-right{text-align:right;}
+.td-mono{font-family:var(--fm);}
+.td-orange{font-family:var(--fm);color:var(--orange);font-weight:500;}
+
+/* TENDER ITEMS */
+.tender-card{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px;}
+.tender-card-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.tender-card-name{font-size:14px;font-weight:600;}
+.tender-card-zone{font-size:11px;color:var(--orange);font-family:var(--fm);margin-top:2px;}
+.tender-items-list{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;}
+.t-item-row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:12px;border-bottom:1px solid var(--border);}
+.t-item-row:last-child{border-bottom:none;}
+.t-item-rate{font-family:var(--fm);color:var(--orange);}
+
+/* ENTRY LIST */
+.entry-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;}
+.entry-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.entry-zone{font-size:10px;font-weight:700;color:var(--orange);text-transform:uppercase;letter-spacing:.8px;}
+.entry-amt{font-size:14px;font-weight:600;font-family:var(--fm);color:var(--green);}
+.entry-item{font-size:13px;font-weight:500;margin-bottom:4px;}
+.entry-loc{font-size:11px;color:var(--muted2);margin-bottom:4px;}
+.entry-meta{font-size:10px;color:var(--muted);font-family:var(--fm);}
+.entry-actions{display:flex;gap:6px;margin-top:10px;}
+.btn-edit{background:rgba(52,152,219,.1);color:var(--blue);border:1px solid rgba(52,152,219,.3);padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--fm);}
+.btn-del{background:rgba(231,76,60,.1);color:var(--red);border:1px solid rgba(231,76,60,.3);padding:5px 12px;border-radius:6px;font-size:11px;cursor:pointer;font-family:var(--fm);}
+
+/* EDIT MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:flex-end;justify-content:center;padding:16px;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px 20px 16px 16px;padding:20px;width:100%;max-width:500px;max-height:85vh;overflow-y:auto;}
+.modal-title{font-size:16px;font-weight:700;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;}
+.modal-close{background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:4px;}
+
+/* PDF UPLOAD */
+.pdf-zone{border:2px dashed var(--border);border-radius:10px;padding:24px;text-align:center;cursor:pointer;position:relative;margin-bottom:14px;transition:all .2s;}
+.pdf-zone:hover{border-color:var(--orange);background:rgba(245,106,0,.03);}
+.pdf-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+
+/* FILTER ROW */
+.filter-row{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;}
+.filter-row .field-input{flex:1;min-width:100px;margin-bottom:0;}
+.filter-row .btn-sm{margin-bottom:0;}
+
+/* TABS */
+.tab-row{display:flex;gap:0;margin-bottom:16px;border-bottom:1px solid var(--border);}
+.tab-item{padding:10px 16px;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .2s;letter-spacing:.3px;}
+.tab-item.active{color:var(--orange);border-bottom-color:var(--orange);}
+
+.empty{text-align:center;padding:40px 20px;color:var(--muted);}
+.empty-icon{font-size:36px;margin-bottom:12px;}
+.empty p{font-size:13px;font-family:var(--fm);}
+
+.sep{height:1px;background:var(--border);margin:14px 0;}
+.loading{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;padding:20px;justify-content:center;}
+.spin{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.item-builder-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
+.item-builder-row:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="splash">
+  <img class="splash-logo" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCABkAGQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7LooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAorD8X+LfD/hSzFzrmoxW24fu4vvSSf7qDk/XpXini74/wCoTl4PC+lx2kfQXN588h9wgO0fiTQB9DO6opZmCqBkknAFYE/jTw0l79gg1SK+vf8An3sVNzIPqIwdv44rybwF4G8SfEC1h8Q+P9e1GXTZv3lvYiUp5y9mIGAinsAMkc5Fdlrvizwn8PrM6J4f022NzHwba2UIkZ9ZGHU+3J9cVzYrF0cJT9pWlZHVg8FXxlRUqEeZ/wBb9jv7S5aeDzpLaW2GM7ZtobHuATio9O1Ow1F5lsbqO5ELbJGiO5Q393cOCfYdK+b/ABJ4v8ReJpvJvL5lhkYKttD8kQycDIH3vxzX0Z4b0m20PRLTS7RQsdvGFyB95v4mPuTk15eWZ0szrSVGNoR3b3d9rLp/Wh6+bZF/ZVCDrzvOWyWyS3u+u/ZepoUUUV7p88FFFFABRRRQAVy3xU8Vjwb4NutYWJZbnKw2yN91pW6Z9hgk/Suprm/iT4Ut/GXhS40WaYwOzLLBNjPlyL90kdx1BHoTQB8d61qmoa1qc2papdy3d3McvLIck+w9AOwHAqkwypHqMV1viz4c+MPDUjm/0eea2U/8fVqDLER65HK/8CArkhznHbrQB9efCvxXp3i7wTBBp90trqFtarBcQjG+Bwu0OB3XuD07da8m8RfD/wAV6TLJJLYSX0WSTcW2ZN3uR94fiK8l02+vdNvY73True0uYjlJYXKsv4j+VeseFPj14gsFSDXrC31aMcedGfJm/HAKn8hXj5tktHM4xVRtNbW/yPbybPa+Uyl7NJqVrp+Xmcx+8gmGQUlRgcMMEEe1fVXhnVYNb0Gz1S3IK3EQYgfwt0ZfqDkV5vbfFT4YeJkEWtwi2dhjGoWe4D6Ou4D65Fd14LsvDlpZSy+GLmKSxnYPtgufNiDY5K8naTxke1cOS5JXyqtK01KEvk7rbv8AmehnufYfN6EbwcZx26pp766eXQ36KKK+mPlAooooAKKKKACuO+L97e6b4QOpaddyWtzbXMTI6Hrk7SCOhGD0NdjXlX7Qesxx6XZ6FGwM08guJQP4UXIXP1Y/+OmvKzuuqGAqzbtpp69PxPYyDDvEZjSgldXu/Rb3+RV8L/GFdqweIrE56fabUdfcof6H8K6C60j4Z/EFT+4026umBO+L9zcj34w355FeAV3vwu8F65qOt2GsNFLZWFvMs3nv8rSYOcIOpz0z0xnr0r47JuIsxqVY0HH2n5peu33n22ecM5ZTpSrqXs/yb7W3+S+4xPit8HbrwvYza1ol1Jf6XF800coHnQL/AHsjh1Hc4BHoeteTV9V/Hnxtp/h7wneaMkqS6rqUDQRwA5MaMNrSN6DBOPU/jXypX6MfmItaHh/W9W0DUFv9Gv57K4U/eibAb2YdGHsQazqKAPrr4M+PV8caBI9zGkOp2bKl1Gn3WyPldfQHB47EH2ru6+ef2TLWc6zr16ARbrbxQn0LlmYfkAfzr6GoAKKKKACiig8DJoAxvFviGz8O6abm4DSzv8ttbR8yTv8A3VHX6ntXkMPgXxj4x1ebWNZVNOFw24tcZ3BeyrGOQAOBnFei+I/GujaRcNNDo2s6pehSn+haXK5x6eYVC4+hrzPxT8UfiRfB4dB8G6hpMR6SvYyTTfqu0fka8jH5THMJr6xJ8i2itPm3/wANY9vLs5lltN/VoLnlvJ66dktl873O8sfCHgfwNZDVNauYHePn7TfsMA/7CdM/QE1wXxD+OzypJYeDYGiU5U6hcJ83/bND0+rflXlusaX451i8N5qul+Ir64P/AC0ntZnI9hkcD2FU/wDhFvE//Quaz/4Ay/8AxNd+GwlHCw5KMVFeR5uKxlfFz9pXm5Pz/rQzb26ub27lu7y4luLiZt0ksrlnc+pJ61DWx/wi3if/AKFzWf8AwBl/+Jo/4RbxP/0Lms/+AMv/AMTXQcxj1Jbwy3E8cEETyyyMEjjQZZ2JwAB6k1qf8It4n/6FzWf/AABl/wDia9v/AGffhnLpxTxX4htWjvCD9htZVw0IPBkYHoxHQdhz1PAB6B8I/CS+DvBltpsgU3sp8+8Yc5lYDIB9FACj6Z7111FFABRRRQAUUUUAGKMUUUAGKMUUUAGKMUUUAGKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/9k=" alt="DSC">
+  <div class="splash-name">DELTA SIGNS</div>
+  <div class="splash-sub">Corporation · Signage Master</div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <img class="login-logo" src="data:image/jpeg;base64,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" alt="DSC">
+    <div class="login-company">DELTA SIGNS</div>
+    <div class="login-tagline">Corporation · Road Furniture Billing</div>
+    <button class="btn-google" onclick="doGoogleLogin()">
+      <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+      Sign in with Google
+    </button>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-left">
+      <img class="hdr-logo" src="data:image/jpeg;base64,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" alt="DSC">
+      <div class="hdr-title">DSC</div>
+    </div>
+    <div class="hdr-right">
+      <span class="role-badge" id="roleBadge"></span>
+      <img class="user-avatar" id="userAvatar" src="" alt="" style="display:none">
+      <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <!-- SUPERVISOR: UPLOAD PANEL -->
+  <div id="panelUpload" class="content" style="display:none">
+    <div id="uploadAlert"></div>
+    <div class="card">
+      <div class="card-title">📸 Upload Installation Photos</div>
+      <div class="photo-zone" id="photoZone">
+        <input type="file" id="photoInput" accept="image/*" multiple onchange="handlePhotos(this.files)">
+        <div class="photo-zone-icon">📷</div>
+        <div class="photo-zone-text">Tap to upload photos</div>
+        <div class="photo-zone-sub">AI will read GPS + identify item automatically</div>
+        <div class="photo-grid" id="photoGrid"></div>
+      </div>
+      <button class="btn btn-primary" id="processBtn" style="display:none" onclick="processPhotos()">⚡ Process with AI</button>
+    </div>
+    <div id="aiResults"></div>
+  </div>
+
+  <!-- OWNER: BILLING PANEL -->
+  <div id="panelBilling" class="content" style="display:none">
+    <div class="filter-row">
+      <input type="date" id="bFrom" class="field-input" onchange="renderBilling()" style="flex:1;margin-bottom:0">
+      <input type="date" id="bTo" class="field-input" onchange="renderBilling()" style="flex:1;margin-bottom:0">
+    </div>
+    <div class="filter-row">
+      <select id="bZone" class="field-input" onchange="renderBilling()" style="flex:1;margin-bottom:0">
+        <option value="">All Zones</option>
+        <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+        <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+        <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+        <option>Limbayat Zone</option><option>Katargam Zone</option>
+      </select>
+      <button class="btn btn-secondary btn-sm" onclick="clearBFilters()">Clear</button>
+      <button class="btn btn-primary btn-sm" onclick="downloadExcel()">↓ Excel</button>
+    </div>
+    <div class="metrics" id="metrics"></div>
+    <div id="billingZones"></div>
+  </div>
+
+  <!-- OWNER: TENDERS PANEL -->
+  <div id="panelTenders" class="content" style="display:none">
+    <div class="tab-row">
+      <div class="tab-item active" onclick="tenderTab('list',this)">Active Tenders</div>
+      <div class="tab-item" onclick="tenderTab('add',this)">+ Add Tender</div>
+    </div>
+    <div id="tenderListPanel"></div>
+    <div id="tenderAddPanel" style="display:none">
+      <div class="card">
+        <div class="card-title">📄 New Tender / Schedule B</div>
+        <label class="field-label">Quick Load Your Tenders</label>
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+REPLACE_START📋 Load Athwa Zone (14 items)</button>
+          <button class="btn btn-secondary btn-sm" style="flex:1" onclick="loadPreset('Signage - Udhna Zone 2026')">📋 Load Udhna Zone (27 items)</button>
+        </div>
+        <div style="height:1px;background:var(--border);margin-bottom:14px"></div>
+        <label class="field-label">Tender Name</label>
+        <input type="text" id="tName" class="field-input" placeholder="e.g. Signage - Athwa Zone 2026">
+        <label class="field-label">Zone</label>
+        <select id="tZone" class="field-input">
+          <option value="">Select Zone...</option>
+          <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+          <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+          <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+          <option>Limbayat Zone</option><option>Katargam Zone</option>
+        </select>
+        <div id="pdfStatus"></div>
+        <div id="extractedItems"></div>
+        <label class="field-label">Add Extra Items (Optional)</label>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <select id="newItemName" class="field-input" style="flex:2;margin-bottom:0;min-width:160px">
+            <option value="">Select Item...</option>
+            <optgroup label="── Road Markers ──">
+              <option>Cat Eye (Molded Shank Raised Pavement Marker)</option>
+              <option>Solar Road Stud (Solar Raised Pavement Marker)</option>
+              <option>Flexible Median Marker (FMM)</option>
+            </optgroup>
+            <optgroup label="── Bollards ──">
+              <option>Jumbo Swiss Type Traffic Bollard</option>
+              <option>MS Pipe Bollard (Powder Coated Red 100mm OD)</option>
+              <option>BRTS Signage Pole (Safety Bollard 8 inch)</option>
+              <option>Post Delineator (ABS Body)</option>
+            </optgroup>
+            <optgroup label="── Sign Boards ──">
+              <option>Regulatory Sign — Circular (60cm Dia)</option>
+              <option>Cautionary Sign — Triangle (90x90x90cm)</option>
+              <option>Informatory Sign — Rectangle (80x60cm)</option>
+              <option>STOP Sign — Octagonal (90cm)</option>
+              <option>Parking Sign (60x60cm + 60x20cm plate)</option>
+              <option>Give Way Sign — Inverted Triangle (90x90x90cm)</option>
+              <option>Direction Junction Sign (244x122cm)</option>
+              <option>Distance Informatory Sign (180x120cm)</option>
+              <option>Hazard Marker Sign (90x30cm)</option>
+              <option>Information Board — Retro Reflective Type-11 with ACP</option>
+              <option>Information Board — Type-11 on Existing Support</option>
+              <option>Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)</option>
+            </optgroup>
+            <optgroup label="── Sheeting / Vinyl ──">
+              <option>Retro Reflective Sheeting (per Sqmt)</option>
+              <option>Vinyl Sticker Eco Solvent (per Sqmt)</option>
+              <option>ACP Cladding 4mm (per Sqmt)</option>
+            </optgroup>
+            <optgroup label="── Civil / Structural ──">
+              <option>Cement Concrete Foundation 1:1.5:3 (per CM)</option>
+              <option>Structural Steel Sections IS:226 (per KG)</option>
+            </optgroup>
+            <optgroup label="── Traffic Equipment ──">
+              <option>Delineator</option>
+              <option>Traffic Cone</option>
+              <option>Blinker</option>
+            </optgroup>
+          </select>
+          <input type="number" id="newItemRate" class="field-input" placeholder="Rate ₹" style="flex:1;margin-bottom:0;min-width:90px">
+          <button class="btn btn-secondary btn-sm" onclick="addItemRow()" style="white-space:nowrap;margin-bottom:0">+ Add</button>
+        </div>
+        <button class="btn btn-primary" onclick="saveTender()">Save Tender</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENTRIES PANEL -->
+  <div id="panelEntries" class="content" style="display:none">
+    <div class="filter-row">
+      <select id="eZoneF" class="field-input" onchange="renderEntries()" style="flex:1;margin-bottom:0">
+        <option value="">All Zones</option>
+        <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+        <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+        <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+        <option>Limbayat Zone</option><option>Katargam Zone</option>
+      </select>
+      <input type="date" id="eDateF" class="field-input" onchange="renderEntries()" style="flex:1;margin-bottom:0">
+      <button class="btn btn-secondary btn-sm" onclick="clearEFilters()">Clear</button>
+    </div>
+    <div id="entriesList"></div>
+  </div>
+
+  <!-- BOTTOM NAV (changes based on role) -->
+  <div class="bottom-nav" id="bottomNav"></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="editModal" style="display:none">
+  <div class="modal">
+    <div class="modal-title">Edit Entry <button class="modal-close" onclick="closeModal()">✕</button></div>
+    <label class="field-label">Zone</label>
+    <select id="mZone" class="field-input">
+      <option>Athwa Zone</option><option>Central Zone</option><option>Bridge Cell Zone</option>
+      <option>Traffic/BRTS Zone</option><option>Udhna-A Zone</option><option>Udhna-B Zone</option>
+      <option>Varachha-A Zone</option><option>Varachha-B Zone</option><option>Rander Zone</option>
+      <option>Limbayat Zone</option><option>Katargam Zone</option>
+    </select>
+    <label class="field-label">Item</label>
+    <input type="text" id="mItem" class="field-input" placeholder="Item name">
+    <label class="field-label">Tender Rate (₹ Excl. GST)</label>
+    <input type="number" id="mRate" class="field-input" placeholder="Rate">
+    <label class="field-label">Quantity (Nos)</label>
+    <input type="number" id="mQty" class="field-input" placeholder="Qty" value="1">
+    <label class="field-label">Location</label>
+    <input type="text" id="mLocation" class="field-input" placeholder="Location">
+    <label class="field-label">GPS</label>
+    <input type="text" id="mGPS" class="field-input" placeholder="GPS coordinates">
+    <label class="field-label">Sign Sub-type (IRC-67)</label>
+    <input type="text" id="mSubtype" class="field-input" placeholder="e.g. W/1 Speed Breaker Ahead">
+    <label class="field-label">Date</label>
+    <input type="text" id="mDate" class="field-input" placeholder="DD/MM/YYYY">
+    <label class="field-label">Time</label>
+    <input type="text" id="mTime" class="field-input" placeholder="HH:MM AM/PM">
+    <button class="btn btn-primary" onclick="saveEdit()">Save Changes</button>
+  </div>
+</div>
+
+<script type="module">
+import{initializeApp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import{getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut as fbOut}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import{getFirestore,collection,addDoc,getDocs,deleteDoc,updateDoc,doc,query,orderBy,serverTimestamp}from'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const FIREBASE_CONFIG={apiKey:"AIzaSyBOxbeYWKkWvPoIjdZvjl5pzsUrpqXfR34",authDomain:"dsc-surat.firebaseapp.com",projectId:"dsc-surat",storageBucket:"dsc-surat.firebasestorage.app",messagingSenderId:"307545322026",appId:"1:307545322026:web:73dce105bcd0af63f50953"};
+const ANTHROPIC_KEY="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";
+const OWNER_EMAILS=["deltasignscorp@gmail.com","Deltasignscorp@gmail.com"]; // Add your email here
+
+const fbApp=initializeApp(FIREBASE_CONFIG);
+const auth=getAuth(fbApp);
+const db=getFirestore(fbApp);
+
+let currentUser=null,userRole='supervisor',entries=[],tenders=[],editingId=null,tempItems=[],pendingPhotos=[];
+
+// ── SPLASH ────────────────────────────────────────────────────────────────────
+// Hide splash immediately and show login
+document.getElementById('splash').style.display='none';
+document.getElementById('loginScreen').style.display='flex';
+
+// ── AUTH ──────────────────────────────────────────────────────────────────────
+onAuthStateChanged(auth,user=>{
+  if(user){
+    currentUser=user;
+    userRole=OWNER_EMAILS.includes(user.email)?'owner':'supervisor';
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('app').style.display='block';
+    document.getElementById('roleBadge').textContent=userRole==='owner'?'OWNER':'SUPERVISOR';
+    document.getElementById('roleBadge').className='role-badge '+(userRole==='owner'?'role-owner':'role-supervisor');
+    if(user.photoURL){document.getElementById('userAvatar').src=user.photoURL;document.getElementById('userAvatar').style.display='block';}
+    setupNav();
+    loadAll();
+  }else{
+    document.getElementById('loginScreen').style.display='flex';
+    document.getElementById('app').style.display='none';
+  }
+});
+
+window.doGoogleLogin=async()=>{
+  try{await signInWithPopup(auth,new GoogleAuthProvider());}
+  catch(e){alert('Login failed: '+e.message);}
+};
+window.doLogout=()=>fbOut(auth);
+
+// ── NAV SETUP ─────────────────────────────────────────────────────────────────
+function setupNav(){
+  const nav=document.getElementById('bottomNav');
+  if(userRole==='owner'){
+    nav.innerHTML=`
+      <button class="nav-btn active" onclick="showPanel('Billing',this)"><span class="nav-icon">📊</span>Billing</button>
+      <button class="nav-btn" onclick="showPanel('Tenders',this)"><span class="nav-icon">📄</span>Tenders</button>
+      <button class="nav-btn" onclick="showPanel('Entries',this)"><span class="nav-icon">📋</span>Entries</button>`;
+    showPanel('Billing',nav.querySelector('.nav-btn'));
+  }else{
+    nav.innerHTML=`
+      <button class="nav-btn active" onclick="showPanel('Upload',this)"><span class="nav-icon">📸</span>Upload</button>
+      <button class="nav-btn" onclick="showPanel('Entries',this)"><span class="nav-icon">📋</span>My Entries</button>`;
+    showPanel('Upload',nav.querySelector('.nav-btn'));
+  }
+}
+
+window.showPanel=(name,el)=>{
+  ['Upload','Billing','Tenders','Entries'].forEach(n=>{
+    const p=document.getElementById('panel'+n);
+    if(p)p.style.display='none';
+  });
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  const p=document.getElementById('panel'+name);
+  if(p)p.style.display='block';
+  if(el)el.classList.add('active');
+  if(name==='Billing')renderBilling();
+  if(name==='Entries')renderEntries();
+  if(name==='Tenders')renderTenders();
+};
+
+// ── DATA ──────────────────────────────────────────────────────────────────────
+async function loadAll(){
+  const [eSnap,tSnap]=await Promise.all([
+    getDocs(query(collection(db,'entries'),orderBy('createdAt','desc'))),
+    getDocs(collection(db,'tenders'))
+  ]);
+  entries=eSnap.docs.map(d=>({id:d.id,...d.data()}));
+  tenders=tSnap.docs.map(d=>({id:d.id,...d.data()}));
+  renderBilling();renderEntries();renderTenders();
+}
+
+// ── PDF UPLOAD + AI EXTRACTION ────────────────────────────────────────────────
+
+const TENDER_PRESETS = {"Signage - Athwa Zone 2026": {"zone": "Athwa Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Sign Board (244x122cm)", "rate": 21287.51}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}]}, "Signage - Udhna Zone 2026": {"zone": "Udhna-A Zone", "items": [{"name": "Cat Eye (Molded Shank Raised Pavement Marker)", "rate": 217.4}, {"name": "Solar Road Stud (Solar Raised Pavement Marker)", "rate": 2068.0}, {"name": "Jumbo Swiss Type Traffic Bollard", "rate": 3729.97}, {"name": "Post Delineator (ABS Body)", "rate": 1333.2}, {"name": "Flexible Median Marker (FMM)", "rate": 271.69}, {"name": "Cement Concrete Foundation 1:1.5:3 (per CM)", "rate": 4146.15}, {"name": "Regulatory Sign \u2014 Circular (60cm Dia)", "rate": 3540.12}, {"name": "Cautionary Sign \u2014 Triangle (90x90x90cm)", "rate": 3906.19}, {"name": "Informatory Sign \u2014 Rectangle (80x60cm)", "rate": 3990.64}, {"name": "STOP Sign \u2014 Octagonal (90cm)", "rate": 6637.98}, {"name": "Parking Sign (60x60cm + 60x20cm plate)", "rate": 4351.31}, {"name": "Give Way Sign \u2014 Inverted Triangle (90x90x90cm)", "rate": 3867.51}, {"name": "Direction Junction Sign (244x122cm)", "rate": 21287.51}, {"name": "Distance Informatory Sign (180x120cm)", "rate": 18073.46}, {"name": "Retro Reflective Sheeting (per Sqmt)", "rate": 3593.58}, {"name": "MS Pipe Bollard (Powder Coated Red 100mm OD)", "rate": 1610.0}, {"name": "BRTS Signage Pole (Safety Bollard 8 inch)", "rate": 10170.0}, {"name": "Information Board \u2014 Retro Reflective Type-11 with ACP", "rate": 5942.0}, {"name": "Information Board \u2014 Type-11 on Existing Support", "rate": 5832.2}, {"name": "Hazard Marker Sign (90x30cm)", "rate": 3483.85}, {"name": "Delineator", "rate": 850.0}, {"name": "Traffic Cone", "rate": 423.0}, {"name": "Blinker", "rate": 3850.0}, {"name": "ACP Cladding 4mm (per Sqmt)", "rate": 1310.98}, {"name": "Vinyl Sticker Eco Solvent (per Sqmt)", "rate": 754.32}, {"name": "Structural Steel Sections IS:226 (per KG)", "rate": 90.47}, {"name": "Retro Reflective Hi Intensity Micro Prismatic Board (per Sqmt)", "rate": 7535.31}]}};
+
+window.loadPreset=(name)=>{
+  const p=TENDER_PRESETS[name];
+  if(!p)return;
+  document.getElementById('tName').value=name;
+  document.getElementById('tZone').value=p.zone;
+  tempItems=[...p.items];
+  renderItemsBuilder();
+  document.getElementById('pdfStatus').innerHTML='<div class="alert alert-success">✅ '+tempItems.length+' items loaded! Review below then click Save Tender.</div>';
+};
+
+function renderItemsBuilder(){
+  const el=document.getElementById('extractedItems');
+  if(!tempItems.length){el.innerHTML='';return;}
+  let html='<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;">';
+  html+='<div style="font-size:11px;color:var(--orange);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">'+tempItems.length+' Items Ready</div>';
+  tempItems.forEach((it,i)=>{
+    html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
+      <span style="font-size:12px;flex:1;padding-right:8px">${it.name}</span>
+      <span style="font-family:var(--fm);font-size:12px;color:var(--orange);white-space:nowrap;margin-right:8px">₹${it.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}</span>
+      <button onclick="tempItems.splice(${i},1);renderItemsBuilder();" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px;line-height:1">✕</button>
+    </div>`;
+  });
+  html+='</div>';
+  el.innerHTML=html;
+}
+
+window.addItemRow=()=>{
+  const name=document.getElementById('newItemName').value;
+  const rate=parseFloat(document.getElementById('newItemRate').value);
+  if(!name)return alert('Please select an item.');
+  if(!rate||rate<=0)return alert('Please enter a valid rate.');
+  tempItems.push({name,rate});
+  document.getElementById('newItemName').value='';
+  document.getElementById('newItemRate').value='';
+  renderItemsBuilder();
+};
+
+window.handlePDF=async(file)=>{
+  if(!file)return;
+  document.getElementById('pdfStatus').innerHTML=`<div class="alert alert-info">⏳ AI is reading your Schedule B PDF...</div>`;
+  document.getElementById('extractedItems').innerHTML='';
+  document.getElementById('saveTenderBtn').style.display='none';
+  tempItems=[];
+  try{
+    const b64=await toBase64(file);
+    const resp=await fetch('https://misty-morning-0859.deltasignscorp.workers.dev',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-opus-4-5',max_tokens:2000,
+        messages:[{role:'user',content:[
+          {type:'document',source:{type:'base64',media_type:'application/pdf',data:b64}},
+          {type:'text',text:`This is a Schedule B / Bill of Quantities from a Surat Municipal Corporation road signage tender. Extract ALL items with their rates. Return ONLY a JSON array like this:
+[{"item_no":"1","name":"Full item name","unit":"Nos","rate":217.40},{"item_no":"2","name":"Full item name","unit":"Nos","rate":2068.00}]
+Include every item. Return only the JSON array, no other text.`}
+        ]}]
+      })
+    });
+    const result=await resp.json();
+    const text=result.content?.map(c=>c.text||'').join('')||'';
+    const clean=text.replace(/```json|```/g,'').trim();
+    tempItems=JSON.parse(clean);
+    renderExtractedItems();
+    document.getElementById('pdfStatus').innerHTML=`<div class="alert alert-success">✅ Found ${tempItems.length} items from Schedule B</div>`;
+    // btn always visible
+  }catch(e){
+    document.getElementById('pdfStatus').innerHTML=`<div class="alert alert-error">❌ Could not read PDF. Try again or add items manually.</div>`;
+    console.error(e);
+  }
+};
+
+function renderExtractedItems(){
+  if(!tempItems.length)return;
+  let html=`<div class="card"><div class="card-title">📋 Extracted Items</div>`;
+  tempItems.forEach((it,i)=>{
+    html+=`<div class="item-builder-row">
+      <span style="flex:2;font-size:12px">${it.item_no?'['+it.item_no+'] ':''}${it.name}</span>
+      <input type="number" value="${it.rate}" onchange="tempItems[${i}].rate=parseFloat(this.value)" style="width:90px;background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;color:var(--orange);font-family:var(--fm);text-align:right">
+      <button onclick="tempItems.splice(${i},1);renderExtractedItems()" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:0 4px">✕</button>
+    </div>`;
+  });
+  html+=`</div>`;
+  document.getElementById('extractedItems').innerHTML=html;
+}
+
+window.saveTender=async()=>{
+  const name=document.getElementById('tName').value.trim();
+  const zone=document.getElementById('tZone').value;
+  if(!name||!zone)return alert('Enter tender name and select zone.');
+  if(!tempItems.length)return alert('Please load a tender or add items first.');
+  await addDoc(collection(db,'tenders'),{name,zone,items:tempItems,createdAt:serverTimestamp()});
+  alert('Tender saved!');
+  document.getElementById('tName').value='';
+  document.getElementById('tZone').value='';
+  document.getElementById('pdfStatus').innerHTML='';
+  document.getElementById('extractedItems').innerHTML='';
+  document.getElementById('saveTenderBtn').style.display='none';
+  tempItems=[];
+  await loadAll();
+  tenderTab('list',document.querySelectorAll('.tab-item')[0]);
+};
+
+function renderTenders(){
+  const el=document.getElementById('tenderListPanel');
+  if(!el)return;
+  if(!tenders.length){el.innerHTML=`<div class="empty"><div class="empty-icon">📄</div><p>No tenders yet.<br>Add your Schedule B tenders.</p></div>`;return;}
+  el.innerHTML=tenders.map(t=>`
+    <div class="tender-card">
+      <div class="tender-card-hdr">
+        <div><div class="tender-card-name">${t.name}</div><div class="tender-card-zone">${t.zone}</div></div>
+        <button class="btn btn-danger btn-sm" onclick="removeTender('${t.id}')">Remove</button>
+      </div>
+      <div class="tender-items-list">
+        ${(t.items||[]).map(it=>`<div class="t-item-row"><span>${it.name}</span><span class="t-item-rate">₹${parseFloat(it.rate).toLocaleString('en-IN',{minimumFractionDigits:2})}</span></div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+window.removeTender=async(id)=>{
+  if(!confirm('Remove this tender? Existing entries will not be deleted.'))return;
+  await deleteDoc(doc(db,'tenders',id));
+  await loadAll();
+};
+
+window.tenderTab=(tab,el)=>{
+  document.querySelectorAll('.tab-item').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tenderListPanel').style.display=tab==='list'?'block':'none';
+  document.getElementById('tenderAddPanel').style.display=tab==='add'?'block':'none';
+};
+
+// ── PHOTO PROCESSING ──────────────────────────────────────────────────────────
+window.handlePhotos=(files)=>{
+  pendingPhotos=Array.from(files);
+  const grid=document.getElementById('photoGrid');
+  grid.innerHTML='';
+  pendingPhotos.forEach(f=>{
+    const img=document.createElement('img');img.className='photo-thumb';img.src=URL.createObjectURL(f);grid.appendChild(img);
+  });
+  document.getElementById('processBtn').style.display=pendingPhotos.length?'block':'none';
+};
+
+window.processPhotos=async()=>{
+  if(!pendingPhotos.length)return;
+  document.getElementById('processBtn').style.display='none';
+  document.getElementById('aiResults').innerHTML='';
+  for(let i=0;i<pendingPhotos.length;i++){
+    await processOnePhoto(pendingPhotos[i],i);
+  }
+  pendingPhotos=[];
+  document.getElementById('photoGrid').innerHTML='';
+};
+
+async function processOnePhoto(file,idx){
+  const resultId='result_'+idx;
+  document.getElementById('aiResults').innerHTML+=`
+    <div class="ai-card" id="${resultId}">
+      <div class="card-title">📷 Photo ${idx+1}: ${file.name}</div>
+      <div class="ai-steps" id="steps_${idx}">
+        <div class="ai-step"><div class="ai-step-icon step-active">🔍</div><span>Reading GPS stamp & location...</span></div>
+      </div>
+      <div class="ai-progress" id="prog_${idx}" style="width:20%"></div>
+    </div>`;
+
+  try{
+    const b64=await toBase64(file);
+    setStep(idx,1,'Reading photo and identifying item...',30);
+
+    const resp=await fetch('https://misty-morning-0859.deltasignscorp.workers.dev',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-opus-4-5',max_tokens:1000,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},
+          {type:'text',text:`This is a GPS-stamped field photo from Delta Signs Corporation road signage installation team in Surat, India.
+
+1. Read the GPS camera stamp overlay carefully (bottom of image).
+2. Look at the actual road furniture item installed in the photo.
+
+Return ONLY a JSON object:
+{
+  "date": "DD/MM/YYYY",
+  "time": "HH:MM AM/PM",
+  "location": "full address from GPS stamp",
+  "gps": "Lat X.XXXX° Long XX.XXXX°",
+  "zone_guess": "which Surat zone based on area name (Athwa Zone / Udhna-A Zone / Varachha-A Zone / etc)",
+  "item_identified": "exact name of road furniture item visible in photo (e.g. Cautionary Sign Triangle, Jumbo Swiss Traffic Bollard, Cat Eye, Solar Road Stud, etc)",
+  "work_type": "New Installation or Repair/Maintenance"
+}
+No other text.`}
+        ]}]
+      })
+    });
+
+    const rawText=await resp.text();
+    let result;
+    try{result=JSON.parse(rawText);}catch(e){throw new Error('Worker returned invalid response: '+rawText.substring(0,200));}
+    const text=result.content?.map(c=>c.text||'').join('')||'';
+    if(!text)throw new Error('No content in API response: '+JSON.stringify(result));
+    const clean=text.replace(/```json|```/g,'').trim();
+    const data=JSON.parse(clean);
+
+    setStep(idx,2,'Matching item to tender rates...',60);
+
+    // Find matching tender
+    const matchedTender=findMatchingTender(data.zone_guess,data.item_identified);
+
+    setStep(idx,3,'Saving entry to database...',85);
+
+    const entry={
+      date:data.date||'',time:data.time||'',
+      zone:data.zone_guess||'',
+      subtype:data.item_subtype||'',
+      location:data.location||'',gps:data.gps||'',
+      item:matchedTender?matchedTender.itemName:data.item_identified,
+      rate:matchedTender?matchedTender.rate:0,
+      qty:1,total:matchedTender?matchedTender.rate:0,
+      tenderName:matchedTender?matchedTender.tenderName:'',
+      workType:data.work_type||'New Installation',
+      addedBy:currentUser.displayName||currentUser.email,
+      userId:currentUser.uid,
+      createdAt:serverTimestamp()
+    };
+
+    const docRef=await addDoc(collection(db,'entries'),entry);
+    entries.unshift({id:docRef.id,...entry});
+
+    setStep(idx,4,'Done!',100);
+    showResult(idx,resultId,data,matchedTender,docRef.id);
+    renderBilling();
+
+  }catch(e){
+    console.error(e);
+    document.getElementById('steps_'+idx).innerHTML=`<div class="ai-step"><div class="ai-step-icon step-err">❌</div><span>Error reading photo. Check console.</span></div>`;
+  }
+}
+
+function findMatchingTender(zoneGuess,itemIdentified){
+  if(!zoneGuess||!itemIdentified)return null;
+  const zoneTenders=tenders.filter(t=>t.zone===zoneGuess);
+  if(!zoneTenders.length){
+    // Try all tenders
+    for(const t of tenders){
+      const match=matchItem(t.items||[],itemIdentified);
+      if(match)return{tenderName:t.name,itemName:match.name,rate:parseFloat(match.rate)};
+    }
+    return null;
+  }
+  for(const t of zoneTenders){
+    const match=matchItem(t.items||[],itemIdentified);
+    if(match)return{tenderName:t.name,itemName:match.name,rate:parseFloat(match.rate)};
+  }
+  return null;
+}
+
+function matchItem(items,identified){
+  const id=identified.toLowerCase();
+  const keywords={
+    'bollard':['bollard','swiss'],
+    'triangle':['triangle','cautionary','speed breaker','cautionary sign'],
+    'circular':['circular','regulatory','keep left','arrow'],
+    'cat eye':['cat eye','cat-eye'],
+    'solar':['solar','stud'],
+    'median':['median','marker','fmm'],
+    'rectangle':['rectangle','informatory'],
+    'stop':['stop','octagonal'],
+    'parking':['parking'],
+    'give way':['give way','inverted'],
+    'pedestrian':['pedestrian'],
+    'spring':['spring post'],
+  };
+  for(const[key,kwords]of Object.entries(keywords)){
+    if(kwords.some(k=>id.includes(k))){
+      const found=items.find(it=>it.name.toLowerCase().includes(key)||kwords.some(k=>it.name.toLowerCase().includes(k)));
+      if(found)return found;
+    }
+  }
+  return items.find(it=>it.name.toLowerCase().split(' ').some(w=>w.length>3&&id.includes(w)));
+}
+
+function setStep(idx,step,text,prog){
+  const steps=['Reading GPS stamp & location...','Reading photo and identifying item...','Matching item to tender rates...','Saving entry to database...','Done!'];
+  let html='';
+  for(let i=0;i<steps.length;i++){
+    let cls=i<step?'step-done':i===step?'step-active':'step-wait';
+    let icon=i<step?'✓':i===step?'⏳':'○';
+    if(step===4&&i===4){cls='step-done';icon='✓';}
+    html+=`<div class="ai-step"><div class="ai-step-icon ${cls}">${icon}</div><span style="color:${i<step?'var(--green)':i===step?'var(--ink)':'var(--muted)'}">${steps[i]}</span></div>`;
+  }
+  document.getElementById('steps_'+idx).innerHTML=html;
+  document.getElementById('prog_'+idx).style.width=prog+'%';
+}
+
+function showResult(idx,cardId,data,matched,entryId){
+  const card=document.getElementById(cardId);
+  const rateDisplay=matched?`₹${matched.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}`:'⚠️ No match found';
+  const amtDisplay=matched?`₹${matched.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}`:'—';
+  card.innerHTML+=`
+    <div style="margin-top:12px;padding:12px;background:var(--surface2);border-radius:8px;font-size:12px;line-height:2">
+      <div>📍 <strong>${data.location||'—'}</strong></div>
+      <div>🕐 ${data.date||'—'} ${data.time||''} &nbsp;|&nbsp; 📌 ${data.zone_guess||'—'}</div>
+      <div>🔧 ${matched?matched.itemName:data.item_identified||'—'} &nbsp;|&nbsp; 💰 ${rateDisplay}</div>
+      ${!matched?`<div style="color:var(--gold)">⚠️ Item not matched to tender. Please edit this entry and set the correct item and rate.</div>`:''}
+    </div>
+    <button class="btn btn-secondary btn-sm" style="margin-top:8px;width:auto" onclick="openEditById('${entryId}')">✏️ Edit if wrong</button>`;
+}
+
+// ── BILLING ───────────────────────────────────────────────────────────────────
+function getFiltered(){
+  const from=document.getElementById('bFrom')?.value;
+  const to=document.getElementById('bTo')?.value;
+  const zone=document.getElementById('bZone')?.value;
+  return entries.filter(e=>{
+    if(zone&&e.zone!==zone)return false;
+    if(from||to){const p=(e.date||'').split('/');if(p.length===3){const iso=`${p[2]}-${p[1]}-${p[0]}`;if(from&&iso<from)return false;if(to&&iso>to)return false;}}
+    return true;
+  });
+}
+
+function renderBilling(){
+  const f=getFiltered();
+  const tAmt=f.reduce((s,e)=>s+(e.total||0),0);
+  const tQty=f.reduce((s,e)=>s+(e.qty||0),0);
+  const zones=[...new Set(f.map(e=>e.zone).filter(Boolean))].sort();
+  const mEl=document.getElementById('metrics');
+  if(mEl)mEl.innerHTML=`
+    <div class="metric"><div class="metric-label">Total Items</div><div class="metric-val">${tQty}</div><div class="metric-sub">Nos installed</div></div>
+    <div class="metric"><div class="metric-label">Amount Excl. GST</div><div class="metric-val orange" style="font-size:16px">${fmt(tAmt)}</div></div>
+    <div class="metric"><div class="metric-label">GST 18%</div><div class="metric-val" style="font-size:15px">${fmt(tAmt*0.18)}</div></div>
+    <div class="metric"><div class="metric-label">Total Incl. GST</div><div class="metric-val orange" style="font-size:14px">${fmt(tAmt*1.18)}</div></div>`;
+  const bEl=document.getElementById('billingZones');
+  if(!bEl)return;
+  if(!f.length){bEl.innerHTML=`<div class="empty"><div class="empty-icon">📊</div><p>No entries found</p></div>`;return;}
+  let html='';
+  zones.forEach(zone=>{
+    const ze=f.filter(e=>e.zone===zone);
+    const zT=ze.reduce((s,e)=>s+(e.total||0),0),zQ=ze.reduce((s,e)=>s+(e.qty||0),0);
+    const ig={};ze.forEach(e=>{const k=e.item||'Unknown';if(!ig[k])ig[k]={qty:0,rate:e.rate||0,total:0};ig[k].qty+=e.qty||0;ig[k].total+=(e.total||0);});
+    let rows=Object.entries(ig).map(([item,g])=>`<tr><td>${item}</td><td class="td-right td-mono">${g.qty}</td><td class="td-right td-mono">${fmt(g.rate)}</td><td class="td-right td-orange">${fmt(g.total)}</td></tr>`).join('');
+    rows+=`<tr class="tot-row"><td colspan="2">Zone Total — ${zQ} Nos</td><td></td><td class="td-right">${fmt(zT)}</td></tr>`;
+    html+=`<div class="zone-block"><div class="zone-hdr"><span class="zone-hdr-name">📍 ${zone}</span><span class="zone-hdr-amt">${fmt(zT)}</span></div><table class="zone-table"><thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate</th><th style="text-align:right">Total</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  });
+  bEl.innerHTML=html;
+}
+
+window.clearBFilters=()=>{document.getElementById('bFrom').value='';document.getElementById('bTo').value='';document.getElementById('bZone').value='';renderBilling();};
+
+// ── ENTRIES ───────────────────────────────────────────────────────────────────
+function renderEntries(){
+  const zf=document.getElementById('eZoneF')?.value;
+  const df=document.getElementById('eDateF')?.value;
+  let f=entries.filter(e=>{
+    if(zf&&e.zone!==zf)return false;
+    if(df){const p=(e.date||'').split('/');if(p.length===3){const iso=`${p[2]}-${p[1]}-${p[0]}`;if(iso!==df)return false;}}
+    return true;
+  });
+  const el=document.getElementById('entriesList');
+  if(!el)return;
+  if(!f.length){el.innerHTML=`<div class="empty"><div class="empty-icon">📋</div><p>No entries found</p></div>`;return;}
+  el.innerHTML=f.map(e=>`
+    <div class="entry-card">
+      <div class="entry-top"><span class="entry-zone">${e.zone||'—'}</span><span class="entry-amt">${fmt(e.total||0)}</span></div>
+      <div class="entry-item">${e.item||'—'}</div>
+      <div class="entry-loc">📍 ${e.location||'—'}</div>
+      <div class="entry-meta">${e.date||''} ${e.time?'· '+e.time:''} · ${e.qty||1} Nos · ${e.workType||''} ${e.addedBy?'· by '+e.addedBy:''}</div>
+      ${userRole==='owner'?`<div class="entry-actions"><button class="btn-edit" onclick="openEditById('${e.id}')">✏️ Edit</button><button class="btn-del" onclick="deleteEntry('${e.id}')">🗑 Delete</button></div>`:''}
+    </div>`).join('');
+}
+
+window.clearEFilters=()=>{document.getElementById('eZoneF').value='';document.getElementById('eDateF').value='';renderEntries();};
+
+// ── EDIT / DELETE ─────────────────────────────────────────────────────────────
+window.openEditById=(id)=>{
+  const e=entries.find(e=>e.id===id);if(!e)return;
+  editingId=id;
+  document.getElementById('mZone').value=e.zone||'';
+  document.getElementById('mItem').value=e.item||'';
+  document.getElementById('mRate').value=e.rate||0;
+  document.getElementById('mQty').value=e.qty||1;
+  document.getElementById('mLocation').value=e.location||'';
+  document.getElementById('mGPS').value=e.gps||'';
+  if(document.getElementById('mSubtype'))document.getElementById('mSubtype').value=e.subtype||'';
+  document.getElementById('mDate').value=e.date||'';
+  document.getElementById('mTime').value=e.time||'';
+  document.getElementById('editModal').style.display='flex';
+};
+
+window.closeModal=()=>{document.getElementById('editModal').style.display='none';editingId=null;};
+
+window.saveEdit=async()=>{
+  if(!editingId)return;
+  const rate=parseFloat(document.getElementById('mRate').value)||0;
+  const qty=parseFloat(document.getElementById('mQty').value)||1;
+  const updates={
+    zone:document.getElementById('mZone').value,
+    item:document.getElementById('mItem').value,
+    rate,qty,total:rate*qty,
+    location:document.getElementById('mLocation').value,
+    subtype:(document.getElementById('mSubtype')||{value:''}).value,
+    gps:document.getElementById('mGPS').value,
+    date:document.getElementById('mDate').value,
+    time:document.getElementById('mTime').value,
+  };
+  await updateDoc(doc(db,'entries',editingId),updates);
+  const idx=entries.findIndex(e=>e.id===editingId);
+  if(idx>-1)entries[idx]={...entries[idx],...updates};
+  closeModal();renderEntries();renderBilling();
+};
+
+window.deleteEntry=async(id)=>{
+  if(!confirm('Delete this entry?'))return;
+  await deleteDoc(doc(db,'entries',id));
+  entries=entries.filter(e=>e.id!==id);
+  renderEntries();renderBilling();
+};
+
+// ── EXCEL DOWNLOAD ────────────────────────────────────────────────────────────
+window.downloadExcel=()=>{
+  const f=getFiltered();if(!f.length)return alert('No data to export.');
+  const wb=XLSX.utils.book_new();
+  const zones=[...new Set(f.map(e=>e.zone).filter(Boolean))].sort();
+
+  // Master sheet
+  const masterRows=[["Sr.No","Date","Time","Zone","Item","Qty (Nos)","Tender Rate (₹ Excl. GST)","Total Amount (₹)","Location","GPS","Work Type","Added By"]];
+  f.forEach((e,i)=>masterRows.push([i+1,e.date,e.time||'',e.zone,e.item,e.subtype||'',e.qty||1,e.rate||0,e.total||0,e.location,e.gps||'',e.workType||'',e.addedBy||'']));
+  const grandAmt=f.reduce((s,e)=>s+(e.total||0),0);
+  masterRows.push(['','','','','GRAND TOTAL',f.reduce((s,e)=>s+(e.qty||0),0),'',grandAmt,'','','','']);
+  const wsMaster=XLSX.utils.aoa_to_sheet(masterRows);
+  wsMaster['!cols']=[5,12,10,18,36,8,22,18,42,28,18,20].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,wsMaster,'MASTER');
+
+  // Zone sheets
+  zones.forEach(zone=>{
+    const ze=f.filter(e=>e.zone===zone);
+    const rows=[["Sr.No","Date","Time","Item","Sign Sub-type","Qty (Nos)","Tender Rate (₹ Excl. GST)","Total Amount (₹)","Location","GPS","Work Type"]];
+    ze.forEach((e,i)=>rows.push([i+1,e.date,e.time||'',e.item,e.subtype||'',e.qty||1,e.rate||0,e.total||0,e.location,e.gps||'',e.workType||'']));
+    const zAmt=ze.reduce((s,e)=>s+(e.total||0),0);
+    rows.push(['','','','ZONE TOTAL',ze.reduce((s,e)=>s+(e.qty||0),0),'',zAmt,'','','']);
+    const ws=XLSX.utils.aoa_to_sheet(rows);
+    ws['!cols']=[5,12,10,36,8,22,18,42,28,18].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb,ws,zone.substring(0,31));
+  });
+
+  XLSX.writeFile(wb,`DSC_Signage_Master_${new Date().toISOString().split('T')[0]}.xlsx`);
+};
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function fmt(n){return'₹'+(n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function toBase64(file){
+  return new Promise((res,rej)=>{
+    const img=new Image();
+    const url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const canvas=document.createElement('canvas');
+      let w=img.width, h=img.height;
+      const max=1024;
+      if(w>max||h>max){if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;}}
+      canvas.width=w; canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
+      const b64=canvas.toDataURL('image/jpeg',0.7).split(',')[1];
+      URL.revokeObjectURL(url);
+      res(b64);
+    };
+    img.onerror=rej;
+    img.src=url;
+  });
+}
+</script>
+</body>
+</html>
