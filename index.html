@@ -20,7 +20,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--fs);min-height:100v
 
 
 /* LOGIN */
-#loginScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg);}
+#loginScreen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg);}
 .login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 32px;max-width:380px;width:100%;text-align:center;}
 .login-logo{width:72px;height:72px;border-radius:14px;margin:0 auto 16px;}
 .login-company{font-family:var(--fd);font-size:26px;letter-spacing:2px;color:var(--orange);margin-bottom:4px;}
@@ -177,6 +177,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--fs);min-height:100v
 .item-builder-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
 .item-builder-row:last-child{border-bottom:none;}
 </style>
+<script>
+window.addEventListener('load', function() {
+  document.getElementById('splash').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('app').style.display='none';
+});
+</script>
 </head>
 <body>
 <script>
@@ -194,7 +201,7 @@ document.addEventListener('DOMContentLoaded', function() {
 </div>
 
 <!-- LOGIN -->
-<div id="loginScreen" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg)">
+<div id="loginScreen">
   <div class="login-card">
     <img class="login-logo" src="data:image/jpeg;base64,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" alt="DSC">
     <div class="login-company">DELTA SIGNS</div>
@@ -977,7 +984,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--fs);min-height:100v
 
 
 /* LOGIN */
-#loginScreen{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg);}
+#loginScreen{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg);}
 .login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:40px 32px;max-width:380px;width:100%;text-align:center;}
 .login-logo{width:72px;height:72px;border-radius:14px;margin:0 auto 16px;}
 .login-company{font-family:var(--fd);font-size:26px;letter-spacing:2px;color:var(--orange);margin-bottom:4px;}
@@ -1134,6 +1141,13 @@ body{background:var(--bg);color:var(--ink);font-family:var(--fs);min-height:100v
 .item-builder-row{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);}
 .item-builder-row:last-child{border-bottom:none;}
 </style>
+<script>
+window.addEventListener('load', function() {
+  document.getElementById('splash').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('app').style.display='none';
+});
+</script>
 </head>
 <body>
 
@@ -1145,7 +1159,7 @@ body{background:var(--bg);color:var(--ink);font-family:var(--fs);min-height:100v
 </div>
 
 <!-- LOGIN -->
-<div id="loginScreen" style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:var(--bg)">
+<div id="loginScreen">
   <div class="login-card">
     <img class="login-logo" src="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCABkAGQDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwD7LooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAorD8X+LfD/hSzFzrmoxW24fu4vvSSf7qDk/XpXini74/wCoTl4PC+lx2kfQXN588h9wgO0fiTQB9DO6opZmCqBkknAFYE/jTw0l79gg1SK+vf8An3sVNzIPqIwdv44rybwF4G8SfEC1h8Q+P9e1GXTZv3lvYiUp5y9mIGAinsAMkc5Fdlrvizwn8PrM6J4f022NzHwba2UIkZ9ZGHU+3J9cVzYrF0cJT9pWlZHVg8FXxlRUqEeZ/wBb9jv7S5aeDzpLaW2GM7ZtobHuATio9O1Ow1F5lsbqO5ELbJGiO5Q393cOCfYdK+b/ABJ4v8ReJpvJvL5lhkYKttD8kQycDIH3vxzX0Z4b0m20PRLTS7RQsdvGFyB95v4mPuTk15eWZ0szrSVGNoR3b3d9rLp/Wh6+bZF/ZVCDrzvOWyWyS3u+u/ZepoUUUV7p88FFFFABRRRQAVy3xU8Vjwb4NutYWJZbnKw2yN91pW6Z9hgk/Suprm/iT4Ut/GXhS40WaYwOzLLBNjPlyL90kdx1BHoTQB8d61qmoa1qc2papdy3d3McvLIck+w9AOwHAqkwypHqMV1viz4c+MPDUjm/0eea2U/8fVqDLER65HK/8CArkhznHbrQB9efCvxXp3i7wTBBp90trqFtarBcQjG+Bwu0OB3XuD07da8m8RfD/wAV6TLJJLYSX0WSTcW2ZN3uR94fiK8l02+vdNvY73True0uYjlJYXKsv4j+VeseFPj14gsFSDXrC31aMcedGfJm/HAKn8hXj5tktHM4xVRtNbW/yPbybPa+Uyl7NJqVrp+Xmcx+8gmGQUlRgcMMEEe1fVXhnVYNb0Gz1S3IK3EQYgfwt0ZfqDkV5vbfFT4YeJkEWtwi2dhjGoWe4D6Ou4D65Fd14LsvDlpZSy+GLmKSxnYPtgufNiDY5K8naTxke1cOS5JXyqtK01KEvk7rbv8AmehnufYfN6EbwcZx26pp766eXQ36KKK+mPlAooooAKKKKACuO+L97e6b4QOpaddyWtzbXMTI6Hrk7SCOhGD0NdjXlX7Qesxx6XZ6FGwM08guJQP4UXIXP1Y/+OmvKzuuqGAqzbtpp69PxPYyDDvEZjSgldXu/Rb3+RV8L/GFdqweIrE56fabUdfcof6H8K6C60j4Z/EFT+4026umBO+L9zcj34w355FeAV3vwu8F65qOt2GsNFLZWFvMs3nv8rSYOcIOpz0z0xnr0r47JuIsxqVY0HH2n5peu33n22ecM5ZTpSrqXs/yb7W3+S+4xPit8HbrwvYza1ol1Jf6XF800coHnQL/AHsjh1Hc4BHoeteTV9V/Hnxtp/h7wneaMkqS6rqUDQRwA5MaMNrSN6DBOPU/jXypX6MfmItaHh/W9W0DUFv9Gv57K4U/eibAb2YdGHsQazqKAPrr4M+PV8caBI9zGkOp2bKl1Gn3WyPldfQHB47EH2ru6+ef2TLWc6zr16ARbrbxQn0LlmYfkAfzr6GoAKKKKACiig8DJoAxvFviGz8O6abm4DSzv8ttbR8yTv8A3VHX6ntXkMPgXxj4x1ebWNZVNOFw24tcZ3BeyrGOQAOBnFei+I/GujaRcNNDo2s6pehSn+haXK5x6eYVC4+hrzPxT8UfiRfB4dB8G6hpMR6SvYyTTfqu0fka8jH5THMJr6xJ8i2itPm3/wANY9vLs5lltN/VoLnlvJ66dktl873O8sfCHgfwNZDVNauYHePn7TfsMA/7CdM/QE1wXxD+OzypJYeDYGiU5U6hcJ83/bND0+rflXlusaX451i8N5qul+Ir64P/AC0ntZnI9hkcD2FU/wDhFvE//Quaz/4Ay/8AxNd+GwlHCw5KMVFeR5uKxlfFz9pXm5Pz/rQzb26ub27lu7y4luLiZt0ksrlnc+pJ61DWx/wi3if/AKFzWf8AwBl/+Jo/4RbxP/0Lms/+AMv/AMTXQcxj1Jbwy3E8cEETyyyMEjjQZZ2JwAB6k1qf8It4n/6FzWf/AABl/wDia9v/AGffhnLpxTxX4htWjvCD9htZVw0IPBkYHoxHQdhz1PAB6B8I/CS+DvBltpsgU3sp8+8Yc5lYDIB9FACj6Z7111FFABRRRQAUUUUAGKMUUUAGKMUUUAGKMUUUAGKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP/9k=" alt="DSC">
     <div class="login-company">DELTA SIGNS</div>
@@ -1437,33 +1451,6 @@ window.loadPreset=(name)=>{
   tempItems=[...p.items];
   renderItemsBuilder();
   document.getElementById('pdfStatus').innerHTML='<div class="alert alert-success">✅ '+tempItems.length+' items loaded! Review below then click Save Tender.</div>';
-};
-
-function renderItemsBuilder(){
-  const el=document.getElementById('extractedItems');
-  if(!tempItems.length){el.innerHTML='';return;}
-  let html='<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:14px;">';
-  html+='<div style="font-size:11px;color:var(--orange);font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">'+tempItems.length+' Items Ready</div>';
-  tempItems.forEach((it,i)=>{
-    html+=`<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);">
-      <span style="font-size:12px;flex:1;padding-right:8px">${it.name}</span>
-      <span style="font-family:var(--fm);font-size:12px;color:var(--orange);white-space:nowrap;margin-right:8px">₹${it.rate.toLocaleString('en-IN',{minimumFractionDigits:2})}</span>
-      <button onclick="tempItems.splice(${i},1);renderItemsBuilder();" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:15px;line-height:1">✕</button>
-    </div>`;
-  });
-  html+='</div>';
-  el.innerHTML=html;
-}
-
-window.addItemRow=()=>{
-  const name=document.getElementById('newItemName').value;
-  const rate=parseFloat(document.getElementById('newItemRate').value);
-  if(!name)return alert('Please select an item.');
-  if(!rate||rate<=0)return alert('Please enter a valid rate.');
-  tempItems.push({name,rate});
-  document.getElementById('newItemName').value='';
-  document.getElementById('newItemRate').value='';
-  renderItemsBuilder();
 };
 
 window.handlePDF=async(file)=>{
